@@ -3,11 +3,16 @@ import Link from "next/link";
 
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
+import {
+    APP_PRIVACY_INTRO,
+    APP_PRIVACY_SECTIONS,
+    APP_PRIVACY_VERSION,
+} from "@/data/app-privacy";
 
 export const metadata: Metadata = {
     title: "Gizlilik Politikası | Holly Sport",
     description:
-        "Holly Sport internet sitesinin gizlilik, veri kullanımı ve güvenlik politikası.",
+        "Holly Sport internet sitesinin ve Hollysport mobil uygulamasının gizlilik, veri kullanımı ve güvenlik politikası.",
 };
 
 const sections = [
@@ -27,6 +32,18 @@ const sections = [
                     Holly Sport; herhangi bir şirket, dernek, vakıf
                     veya kuruma bağlı olmayan, bağımsız ve gönüllülük
                     esaslı bir spor topluluğudur.
+                </p>
+
+                <p className="mt-4">
+                    Hollysport mobil uygulamasına (iOS ve Android) özgü
+                    kurallar bu sayfanın sonundaki{" "}
+                    <a
+                        href="#uygulama"
+                        className="font-semibold text-holly-ink underline decoration-holly-ink/40 underline-offset-4"
+                    >
+                        Hollysport mobil uygulaması
+                    </a>{" "}
+                    bölümündedir.
                 </p>
             </>
         ),
@@ -392,10 +409,11 @@ export default function PrivacyPage() {
                     </h1>
 
                     <p className="mt-6 max-w-3xl text-base leading-8 text-ink-soft sm:text-lg">
-                        Holly Sport internet sitesini kullanırken
-                        bilgilerinizin nasıl toplandığını,
-                        kullanıldığını, saklandığını ve korunduğunu
-                        açıklayan politikadır.
+                        Holly Sport internet sitesini ve Hollysport
+                        mobil uygulamasını kullanırken bilgilerinizin
+                        nasıl toplandığını, kullanıldığını,
+                        saklandığını ve korunduğunu açıklayan
+                        politikadır.
                     </p>
 
                     <div className="mt-7 flex flex-wrap gap-3 text-sm">
@@ -412,7 +430,7 @@ export default function PrivacyPage() {
                     </div>
 
                     <p className="mt-5 text-sm text-ink-soft">
-                        Son güncelleme: 23 Temmuz 2026
+                        Son güncelleme: 1 Aralık 2026
                     </p>
                 </div>
             </section>
@@ -434,6 +452,60 @@ export default function PrivacyPage() {
                                 </div>
                             </article>
                         ))}
+                    </div>
+
+                    <div id="uygulama" className="mt-16 scroll-mt-28">
+                        <p className="text-sm font-bold uppercase tracking-[0.25em] text-holly-ink">
+                            iOS ve Android
+                        </p>
+
+                        <h2 className="mt-4 text-3xl font-extrabold tracking-[-0.04em] text-ink sm:text-4xl">
+                            Hollysport mobil uygulaması
+                        </h2>
+
+                        <div className="mt-5 max-w-3xl space-y-4 text-sm leading-7 text-ink-soft sm:text-base">
+                            {APP_PRIVACY_INTRO.map((text) => (
+                                <p key={text}>{text}</p>
+                            ))}
+                        </div>
+
+                        <p className="mt-4 text-sm text-ink-soft">
+                            Uygulama metni sürümü: {APP_PRIVACY_VERSION}
+                        </p>
+
+                        <div className="mt-8 space-y-5">
+                            {APP_PRIVACY_SECTIONS.map((section) => (
+                                <article
+                                    key={section.title}
+                                    className="rounded-3xl border border-line bg-white p-6 sm:p-8"
+                                >
+                                    <h3 className="text-xl font-bold text-ink sm:text-2xl">
+                                        {section.title}
+                                    </h3>
+
+                                    <div className="mt-5 text-sm leading-7 text-ink-soft sm:text-base">
+                                        {section.paragraphs.map((text, i) => (
+                                            <p
+                                                key={text}
+                                                className={i > 0 ? "mt-4" : undefined}
+                                            >
+                                                {text}
+                                            </p>
+                                        ))}
+
+                                        {section.items.length > 0 ? (
+                                            <ul
+                                                className={`list-disc space-y-2 pl-5 marker:text-holly-ink${section.paragraphs.length > 0 ? " mt-4" : ""}`}
+                                            >
+                                                {section.items.map((text) => (
+                                                    <li key={text}>{text}</li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
                     </div>
 
                     <div className="mt-10 rounded-3xl border border-holly-ink/30 bg-holly-ink/10 p-6 sm:p-8">

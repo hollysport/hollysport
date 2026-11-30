@@ -2,6 +2,14 @@
 
 Önemli değişiklikler tarih sırasıyla (en yeni üstte). Tarihler `git log` çıktısından alınmıştır.
 
+## 2026-12-01 — Gizlilik sayfasına mobil uygulama bölümü; hesap silme uygulamayla aynı temizlik
+
+- **İstek (Umut, Mert aracılığıyla):** App Store web'de yayınlanmış bir gizlilik politikası istiyor; `/privacy` yalnız siteyi anlatıyordu. Ayrıca sitedeki "Hesabımı Sil" uygulamanın silme temizliğini atlıyordu.
+- **Gizlilik:** `/privacy` sonuna `#uygulama` çapalı "Hollysport mobil uygulaması" bölümü (9 başlık). Metin `data/app-privacy.ts` içinde; kaynağı mobil uygulama reposundaki `docs/hukuk/gizlilik-politikasi.md` (uygulamadaki metnin birebir kopyası, oradan üretildi). Sitede yer tutucu yayınlanmaz: sorumlunun adresi yerine sitenin mevcut ifadesi (ad + e-posta), sunucu bölgesi yerine "Türkiye dışında bulunabilir". Hero açıklaması ve metadata uygulamayı da kapsıyor, 1. maddeye bölüme bağlantı, son güncelleme 1 Aralık 2026. Tasarım: mevcut kart ve sınıflar.
+- **Hesap silme (`app/profile/actions.ts`):** önce kullanıcının kendi oturumuyla `delete_my_account` RPC'si (mobil uygulama göçü; fotoğrafları silmeye kuyruklar, başvuru kayıtlarını anonimleştirir, yedeği öne alır, auth kaydını kendisi siler). Fonksiyon veritabanında yoksa (`PGRST202`: uygulama göçleri canlıya geçmeden önce) eski yol `auth.admin.deleteUser` aynen çalışır; başka bir RPC hatası silmeyi durdurur. `database.types.ts`'e `delete_my_account` eklendi. **Şema değişikliği yok.**
+- **Kontroller:** `npx tsc --noEmit` exit 0; `npm run lint` 0 hata (5 önceden varan `<img>`); `npm run build` exit 0 (yerelde test Supabase'i env'iyle); `/privacy` ve `/privacy#uygulama` masaüstü ve mobilde tarayıcıda görüldü, sayfada `DOLDURULACAK` yok. Konsoldaki `getComputedStyle` hatası değişmemiş `/terms`'te de var (bu değişiklikle ilgisiz).
+- **Doğrulama sınırı:** hesap silmenin RPC yolu canlıda henüz denenemez (fonksiyon canlıda yok); bugün canlıda eski yol çalışır.
+
 ## 2026-10-19 — Ana sayfa Destekçiler: "Aktif Yatırımcılar / Tüm Zamanlar" butonları
 
 - **İstek:** Destekçiler bölümünde başlığın altında yan yana iki basit buton (dropdown yok): **Aktif Yatırımcılar** (admin'de aktif işaretlenenler) ve **Tüm Zamanlar** (geçmişte veya hâlen destek vermiş aktif + pasif tüm kayıtlar); sayfa yenilenmeden liste değişimi.
