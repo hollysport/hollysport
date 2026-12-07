@@ -587,6 +587,11 @@ export type Database = {
                 };
                 Returns: undefined;
             };
+            // Mobil uygulamanın göçüyle gelir (hollysport-app 0111+); app göçleri canlıya uygulanana kadar yoktur.
+            delete_my_account: {
+                Args: Record<PropertyKey, never>;
+                Returns: undefined;
+            };
         };
         Enums: {
             [_ in never]: never;

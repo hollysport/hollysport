@@ -264,10 +264,14 @@ export async function saveProfile(
 
 /*
  * Hesap silme (Danger Zone).
- * Kimlik cookie tabanlı SSR client ile `getUser()` üzerinden doğrulanır;
- * silme işlemi doğrudan service-role anahtarıyla oluşturulan admin
- * client ile `auth.admin.deleteUser` üzerinde yapılır (cookie/RLS
- * client'ı admin işlemlerinde kullanılmaz).
+ * Kimlik cookie tabanlı SSR client ile `getUser()` üzerinden doğrulanır.
+ * Önce mobil uygulamayla aynı silme yolu denenir: kullanıcının kendi
+ * oturumuyla `delete_my_account` RPC'si (fotoğrafları silmeye kuyruklar,
+ * başvuru kayıtlarını anonimleştirir, yedekteki kişiyi öne alır ve auth
+ * kaydını kendisi siler). Bu fonksiyon veritabanında henüz yoksa
+ * (uygulama göçleri canlıya geçmeden önce) eski yola düşülür: service-role
+ * admin client ile `auth.admin.deleteUser` (cookie/RLS client'ı admin
+ * işlemlerinde kullanılmaz).
  */
 export async function deleteMyAccount(): Promise<DeleteAccountResult> {
     // 1) Kimlik doğrulama — mevcut SSR oturumu
@@ -286,6 +290,26 @@ export async function deleteMyAccount(): Promise<DeleteAccountResult> {
         return {
             success: false,
             error: "Oturum bulunamadı. Lütfen yeniden giriş yap.",
+        };
+    }
+
+    // 1b) Uygulamayla aynı temizlikli silme. PGRST202 = fonksiyon bu
+    //     veritabanında yok → aşağıdaki eski yol. Başka bir hata silmeyi
+    //     durdurur (temizlik atlanıp hesap yarım silinmesin).
+    const { error: rpcError } = await supabase.rpc("delete_my_account");
+
+    if (!rpcError) {
+        return { success: true };
+    }
+
+    if (rpcError.code !== "PGRST202") {
+        console.error("deleteMyAccount: delete_my_account hatası:", {
+            message: rpcError.message,
+            code: rpcError.code,
+        });
+        return {
+            success: false,
+            error: `Silme hatası: ${rpcError.message}`,
         };
     }
 
