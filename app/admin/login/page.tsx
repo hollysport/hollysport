@@ -12,6 +12,8 @@ const errorMessages: Record<string, string> = {
     "missing-fields": "E-posta ve şifre alanlarını doldur.",
     "invalid-credentials": "E-posta adresi veya şifre hatalı.",
     "not-admin": "Bu hesabın admin yetkisi bulunmuyor.",
+    "rate-limited":
+        "Çok fazla giriş denemesi yaptın. 15 dakika sonra tekrar dene.",
 };
 
 export default async function AdminLoginPage({

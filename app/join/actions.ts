@@ -5,6 +5,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACTIVE_REGISTRATION_STATUSES } from "@/lib/events/registration-status";
+import { redactDbErrorText } from "@/lib/security/log-redact";
 
 export type JoinEventResult = {
     success: boolean;
@@ -281,11 +282,21 @@ export async function joinEvent(
             console.error("joinEvent: insert hatası:", {
                 message: insertError.message,
                 code: insertError.code,
-                details: insertError.details,
-                hint: insertError.hint,
+                details: redactDbErrorText(insertError.details),
+                hint: redactDbErrorText(insertError.hint),
                 userId: user.id,
                 eventId,
-                payload: { full_name: fullName, email, phone, gender },
+                payloadColumns: [
+                    "event_id",
+                    "user_id",
+                    "full_name",
+                    "email",
+                    "phone",
+                    "gender",
+                    "notes",
+                    "status",
+                    "consent_accepted",
+                ],
             });
 
             /* UNIQUE ihlali = veritabanında gerçekten kayıt var */
@@ -308,7 +319,7 @@ export async function joinEvent(
         }
 
         console.log(
-            `joinEvent: katılım alındı (event=${eventId}, user=${user.id}, email=${email}, phone=${phone || "yok"})`,
+            `joinEvent: katılım alındı (event=${eventId}, user=${user.id})`,
         );
 
         return {

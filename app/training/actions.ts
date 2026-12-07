@@ -8,6 +8,7 @@ import { createClient as createJsClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkFormRateLimit } from "@/lib/security/form-rate-limit";
+import { redactDbErrorText } from "@/lib/security/log-redact";
 import { GOALS } from "@/lib/data/exercises";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -164,9 +165,8 @@ export async function saveWorkout(
 
         console.log("saveWorkout: gönderilen payload:", {
             columns: Object.keys(row),
-            template_name: row.template_name,
             target_goal: row.target_goal,
-            muscles,
+            muscleCount: muscles.length,
             exerciseCount: items.length,
         });
 
@@ -176,8 +176,9 @@ export async function saveWorkout(
             .insert(row);
 
         if (!error) {
+            // Şablon adı kullanıcı içeriğidir; loglanmaz
             console.log(
-                `saveWorkout: kaydedildi (user=${user.id}, template=${row.template_name})`,
+                `saveWorkout: kaydedildi (user=${user.id}, exerciseCount=${items.length})`,
             );
             return { success: true };
         }
@@ -185,13 +186,12 @@ export async function saveWorkout(
         console.error("saveWorkout insert hatası:", {
             message: error.message,
             code: error.code,
-            details: error.details,
-            hint: error.hint,
+            details: redactDbErrorText(error.details),
+            hint: redactDbErrorText(error.hint),
             userId: user.id,
             payload: {
-                template_name: row.template_name,
                 target_goal: row.target_goal,
-                muscles,
+                muscleCount: muscles.length,
                 exerciseCount: items.length,
             },
         });
@@ -251,8 +251,8 @@ export async function saveWorkout(
                 {
                     message: adminError.message,
                     code: adminError.code,
-                    details: adminError.details,
-                    hint: adminError.hint,
+                    details: redactDbErrorText(adminError.details),
+                    hint: redactDbErrorText(adminError.hint),
                     userId: user.id,
                     keySource,
                 },
@@ -265,7 +265,7 @@ export async function saveWorkout(
         }
 
         console.warn(
-            `saveWorkout: engel aşıldı, service-role ile kaydedildi (user=${user.id}, template=${row.template_name}).`,
+            `saveWorkout: engel aşıldı, service-role ile kaydedildi (user=${user.id}, exerciseCount=${items.length}).`,
         );
 
         return { success: true };
@@ -356,12 +356,9 @@ export async function submitProgramRequest(
     try {
         // 0) Honeypot — bot doldurursa sahte başarı (kayıt yok)
         if ((input.honeypot ?? "").trim()) {
+            // Kişisel veri loglanmaz
             console.warn(
                 "submitProgramRequest: honeypot dolduruldu — kayıt atlandı.",
-                {
-                    fullName: input.fullName,
-                    contact: input.contact,
-                },
             );
             return { success: true };
         }
@@ -483,11 +480,14 @@ export async function submitProgramRequest(
             notes: notes || null,
         };
 
+        // Kişisel veriler (ad, iletişim, ölçüler) loglanmaz
         console.log("submitProgramRequest: gönderilen payload:", {
             columns: Object.keys(row),
-            full_name: row.full_name,
-            contact_info: row.contact_info,
             goal: row.goal,
+            hasAge: row.age !== null,
+            hasHeight: row.height !== null,
+            hasWeight: row.weight !== null,
+            hasNotes: row.notes !== null,
             usingAdmin,
         });
 
@@ -500,10 +500,11 @@ export async function submitProgramRequest(
             console.error("submitProgramRequest: insert hatası:", {
                 message: error.message,
                 code: error.code,
-                details: error.details,
-                hint: error.hint,
+                details: redactDbErrorText(error.details),
+                hint: redactDbErrorText(error.hint),
                 usingAdmin,
-                payload: row,
+                // row içindeki kişisel alanlar loglanmaz
+                payloadColumns: Object.keys(row),
             });
 
             return {
@@ -512,8 +513,9 @@ export async function submitProgramRequest(
             };
         }
 
+        // Ad/iletişim bilgisi loglanmaz
         console.log(
-            `submitProgramRequest: talep alındı (ad=${row.full_name}, iletişim=${row.contact_info}, hedef=${row.goal}, serviceRole=${usingAdmin})`,
+            `submitProgramRequest: talep alındı (goal=${row.goal}, serviceRole=${usingAdmin})`,
         );
 
         return { success: true };

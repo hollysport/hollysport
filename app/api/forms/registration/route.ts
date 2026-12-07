@@ -5,6 +5,7 @@ import {
     getClientIp,
 } from "@/lib/security/form-rate-limit";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
+import { redactDbErrorText } from "@/lib/security/log-redact";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -412,10 +413,13 @@ export async function POST(request: Request) {
                 );
             }
 
-            console.error(
-                "Etkinlik başvurusu kayıt hatası:",
-                error,
-            );
+            /* Postgres `details` satır içeriği taşıyabilir → maskeleyerek logla */
+            console.error("Etkinlik başvurusu kayıt hatası:", {
+                message: error.message,
+                code: error.code,
+                details: redactDbErrorText(error.details),
+                hint: redactDbErrorText(error.hint),
+            });
 
             return NextResponse.json(
                 {

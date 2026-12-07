@@ -5,6 +5,7 @@ import "server-only";
 import { createClient as createJsClient } from "@supabase/supabase-js";
 
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
+import { redactDbErrorText } from "@/lib/security/log-redact";
 import {
     isValidPhone,
     PHONE_INVALID_MESSAGE,
@@ -67,9 +68,11 @@ export async function registerUser(
 
         // 0.5) Telefon doğrulaması (opsiyonel alan, doluysa zorunlu)
         if (!isValidPhone(input.phone ?? "")) {
+            // Kişisel veri loglanmaz; yalnızca dolu/boş bilgisi
             console.error(
-                "registerUser: geçersiz telefon numarası:",
-                JSON.stringify(input.phone ?? ""),
+                "registerUser: geçersiz telefon numarası (uzunluk=" +
+                    String((input.phone ?? "").length) +
+                    ") — değer loglanmadı.",
             );
             return {
                 success: false,
@@ -154,7 +157,9 @@ export async function registerUser(
             console.error(
                 "registerUser createUser hatası:",
                 {
-                    message: signUpError.message,
+                    message: redactDbErrorText(
+                        signUpError.message,
+                    ),
                     status: signUpError.status,
                 },
             );
@@ -239,19 +244,22 @@ export async function registerUser(
                 {
                     message: profileError.message,
                     code: profileError.code,
-                    details: profileError.details,
-                    hint: profileError.hint,
+                    details: redactDbErrorText(
+                        profileError.details,
+                    ),
+                    hint: redactDbErrorText(profileError.hint),
                     userId: user.id,
-                    payload: {
-                        full_name: input.fullName,
-                        avatar_url: input.avatar,
-                        gender: input.gender,
-                        birth_date: input.birthDate,
-                        phone: input.phone,
-                        interested_sports:
-                            input.interestedSports,
-                        join_date: joinDate,
-                    },
+                    payloadColumns: [
+                        "id",
+                        "email",
+                        "full_name",
+                        "avatar_url",
+                        "gender",
+                        "birth_date",
+                        "phone",
+                        "interested_sports",
+                        "join_date",
+                    ],
                 },
             );
 
@@ -318,7 +326,8 @@ export async function registerUser(
 
             return {
                 ok: genderOk && sportsOk && joinOk,
-                detail: `gender=${String(writtenGender)} sports=${JSON.stringify(writtenSports)} join_date=${String(writtenJoin)}`,
+                // Kişisel değerler loglanmaz; yalnızca eşleşme bayrakları
+                detail: `genderOk=${genderOk} sportsOk=${sportsOk} joinOk=${joinOk}`,
             };
         };
 
@@ -364,11 +373,6 @@ export async function registerUser(
                 {
                     userId: user.id,
                     reason: verification.detail,
-                    expected: {
-                        gender: input.gender,
-                        interested_sports: input.interestedSports,
-                        join_date: joinDate,
-                    },
                     rollbackProfile:
                         rollbackProfile.error?.message ?? "ok",
                     rollbackUser:
@@ -382,8 +386,9 @@ export async function registerUser(
             };
         }
 
+        // Kişisel veri (ad, avatar, cinsiyet, spor, tarih) loglanmaz
         console.log(
-            `registerUser: kullanıcı=${user.id} profili mühürlendi ve doğrulandı (full_name="${input.fullName}", avatar="${input.avatar}", gender=${String(input.gender)}, sports=${JSON.stringify(input.interestedSports)}, join_date=${joinDate})`,
+            `registerUser: kullanıcı=${user.id} profili mühürlendi ve doğrulandı.`,
         );
 
         return { success: true };
