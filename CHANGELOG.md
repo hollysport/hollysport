@@ -2,6 +2,12 @@
 
 Önemli değişiklikler tarih sırasıyla (en yeni üstte). Tarihler `git log` çıktısından alınmıştır.
 
+## 2026-12-09 — Güvenlik: Next.js 16.5.1 (kritik açık yaması)
+
+- **Neden:** canlıya çıkış öncesi güvenlik taramasında `npm audit` kritik ve yüksek açıklar verdi: Next.js 16.2.10'da App Router + Proxy atlatma ve Server Actions DoS (kritik), Next'in içindeki `postcss` ve `sharp` (libvips/libheif CVE'leri, yüksek), `cross-spawn`, `nanoid`. Sitede `proxy.ts` yalnız oturum tazeliyor, yönetim sayfaları her biri `requireAdmin` ile korunuyor; bu yüzden atlatma yönetimi açmıyordu, yine de yamalandı.
+- **Değişiklik:** `next` ve `eslint-config-next` 16.2.10 → 16.5.1 (sabit sürüm korunarak), `npm audit fix` ile lock dosyası. Kod değişikliği yok.
+- **Kontroller:** `npm audit --omit=dev` 0 açık; `npx tsc --noEmit` exit 0; `npm run lint` 0 hata, 7 uyarı (2'si yeni kuralın önceden var olan `window.location.href` kullanımlarını işaretlemesi); `npm run build` exit 0 (test Supabase env'iyle).
+
 ## 2026-12-01 — Gizlilik sayfasına mobil uygulama bölümü; hesap silme uygulamayla aynı temizlik
 
 - **İstek (Umut, Mert aracılığıyla):** App Store web'de yayınlanmış bir gizlilik politikası istiyor; `/privacy` yalnız siteyi anlatıyordu. Ayrıca sitedeki "Hesabımı Sil" uygulamanın silme temizliğini atlıyordu.
