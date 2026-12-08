@@ -2,6 +2,12 @@
 
 Önemli değişiklikler tarih sırasıyla (en yeni üstte). Tarihler `git log` çıktısından alınmıştır.
 
+## 2026-12-09 — Uygulama gizlilik metni güncellendi (Holly Sport, Seul)
+
+- **Neden:** uygulamanın gizlilik politikası 08.12'de Umut'un cevaplarıyla güncellendi (marka "Holly Sport", sunucu bölgesi Güney Kore (Seul), adres Avcılar/İstanbul). App Store ve Google Play gizlilik adresi `/privacy#uygulama` olduğu için sitedeki kopya da aynı olmalı.
+- **Değişiklik:** `data/app-privacy.ts` uygulamanın `docs/hukuk/gizlilik-politikasi.md` dosyasından yeniden üretildi (sürüm 2026-12-08): hizmet sağlayıcılarda "sunucuları Türkiye dışında bulunabilir" yerine "Güney Kore (Seul)", yürürlük 8 Aralık 2026. Sorumlunun açık adresi önceki karar gereği sitede yine gösterilmez (yalnız e-posta). `app/privacy/page.tsx`'te "Hollysport mobil uygulaması" → "Holly Sport mobil uygulaması". Şema değişikliği yok.
+- **Kontroller:** `npx tsc --noEmit` exit 0; `npm run lint` 0 hata; `npm run build` exit 0, `/privacy` statik üretildi.
+
 ## 2026-12-09 — Güvenlik: Next.js 16.5.1 (kritik açık yaması)
 
 - **Neden:** canlıya çıkış öncesi güvenlik taramasında `npm audit` kritik ve yüksek açıklar verdi: Next.js 16.2.10'da App Router + Proxy atlatma ve Server Actions DoS (kritik), Next'in içindeki `postcss` ve `sharp` (libvips/libheif CVE'leri, yüksek), `cross-spawn`, `nanoid`. Sitede `proxy.ts` yalnız oturum tazeliyor, yönetim sayfaları her biri `requireAdmin` ile korunuyor; bu yüzden atlatma yönetimi açmıyordu, yine de yamalandı.
