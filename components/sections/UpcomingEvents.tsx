@@ -1,3 +1,4 @@
+import { privateEventIds } from "@/lib/events/visibility";
 import { createClient } from "@/lib/supabase/server";
 import UpcomingEventsClient from "@/components/sections/UpcomingEventsClient";
 
@@ -41,9 +42,15 @@ export default async function UpcomingEvents() {
         .eq("status", "published")
         .gte("ends_at", now)
         .order("starts_at", { ascending: true })
-        .limit(3);
+        .limit(12);
 
-    const events = ((data ?? []) as UpcomingEvent[]).map(
+    // Uygulamanın özel etkinlikleri ana sayfada çıkmaz (ortak veritabanı); gizlenenler düşülünce ilk 3.
+    const hidden = await privateEventIds(supabase);
+
+    const events = ((data ?? []) as UpcomingEvent[])
+        .filter((event) => !hidden.has(event.id))
+        .slice(0, 3)
+        .map(
         (event): UpcomingEventView => {
             let imageUrl: string | null = null;
 

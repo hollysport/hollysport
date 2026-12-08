@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
+import { privateEventIds } from "@/lib/events/visibility";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTimestamp } from "@/lib/time";
 
@@ -222,7 +223,11 @@ export default async function EventsPage() {
         .eq("status", "published")
         .order("starts_at", { ascending: true });
 
-    const allEvents = (data ?? []) as EventItem[];
+    // Uygulamanın özel etkinlikleri sitede listelenmez (ortak veritabanı).
+    const hidden = await privateEventIds(supabase);
+    const allEvents = ((data ?? []) as EventItem[]).filter(
+        (event) => !hidden.has(event.id),
+    );
     const currentTime = getCurrentTimestamp();
 
     const upcomingEvents = allEvents.filter(

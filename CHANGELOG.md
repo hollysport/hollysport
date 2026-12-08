@@ -2,6 +2,17 @@
 
 Önemli değişiklikler tarih sırasıyla (en yeni üstte). Tarihler `git log` çıktısından alınmıştır.
 
+## 2026-12-08 — Uygulamayla ortak veritabanı: özel etkinlikler gizli, iptal uygulama kurallarıyla, profilde uygulama özeti
+
+- **İstek (Mert):** site ve uygulama aynı veritabanı ve hesapla çalışacak; açılan etkinlik iki tarafta da görünsün, aynı kullanıcı iki tarafa giriş yapsın; profil gibi gerekli kısımlar buna göre düzenlensin; yönetim panelleri ayrı kalsın.
+- **Hesap ve etkinlikler:** site zaten Supabase e-posta/şifre girişini ve `events` tablosunu kullanıyor; uygulama canlıya bağlanınca aynı hesap ve aynı etkinlikler iki tarafta. Kod değişikliği gerekmedi.
+- **Özel etkinlikler:** uygulamanın `visibility = 'private'` etkinlikleri `/events`, `/events/[slug]`, ana sayfa yaklaşanlar ve `/join`'de görünmez; kayıt formu (`api/forms/registration`) bunlara başvuruyu reddeder (`lib/events/visibility.ts`). Sütun canlıda yoksa (uygulama göçleri öncesi) hiçbir şey gizlenmez, site eskisi gibi çalışır.
+- **İptal (`app/profile/actions.ts`):** önce kullanıcının oturumuyla uygulamanın `withdraw_registration` RPC'si: son 6 saatte onaylı katılımda −50 puan, puanla ödenen puanın iadesi/kesilmesi, yedekten terfi, ikili/misafir/araç temizliği uygulamayla aynı; kayıt silinmez, "İptal edildi" kalır. `PGRST202` (fonksiyon yok) ise eski yol aynen. İptal onay metninde 6 saat/−50 ve ücret uyarısı.
+- **Profil:** üstte "Uygulamadaki hesabın" kartı (`components/auth/app-summary-card.tsx`, `lib/auth/app-summary.ts`): kullanıcı adı, biyografi, puan bakiyesi, bu ayki sıra, rozet sayısı ve vitrin. Salt okunur; `my_points` yoksa kart çıkmaz.
+- **Yönetim:** site admin paneline dokunulmadı; uygulamanın yönetimi uygulamada kalır. **Şema değişikliği yok.** `database.types.ts`'e uygulamadan gelen isteğe bağlı alanlar ve RPC'ler eklendi.
+- **Kontroller:** `npx tsc --noEmit` exit 0; `npm run lint` 0 hata (5 önceden varan uyarı); `npm run build` exit 0 (test Supabase env'iyle); `/`, `/events`, `/join` test veritabanına karşı 200, sunucu hatası yok.
+- **Doğrulama sınırı:** giriş yapmış kullanıcıyla profil kartı ve RPC'li iptal tarayıcıda denenmedi; canlıda uygulama göçleri (0101-0140) uygulanınca devreye girer. Push yapılmadı (push = canlı).
+
 ## 2026-12-09 — iOS Universal Links: etkinlik linkleri uygulamada açılır
 
 - **Neden:** paylaşılan etkinlik linki (`https://hollysport.net/events/<slug>`) iPhone'da Holly Sport uygulaması kuruluysa uygulamada açılsın. Uygulama tarafı (`associatedDomains: applinks:hollysport.net`, `app/events/[slug]`) hazırdı; Apple'ın sitede aradığı dosya eksikti (Apple Team ID Umut'tan 09.12'de geldi).

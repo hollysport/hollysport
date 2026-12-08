@@ -31,6 +31,9 @@ export type Database = {
                     birth_date: string | null;
                     join_date: string | null;
                     interested_sports: string[] | null;
+                    // Mobil uygulamanın göçüyle gelir (hollysport-app 0101+). Canlıya geçişten önce yoktur.
+                    username?: string | null;
+                    bio?: string | null;
                 };
                 Insert: {
                     id: string;
@@ -108,6 +111,8 @@ export type Database = {
                     cover_image_path: string | null;
                     registration_open: boolean;
                     featured: boolean;
+                    // Mobil uygulamanın göçüyle gelir (hollysport-app 0106+): 'public' | 'private'. Canlıya geçişten önce sütun yoktur.
+                    visibility?: string | null;
                     status: string;
                     published_at: string | null;
                     updated_by: string | null;
@@ -591,6 +596,20 @@ export type Database = {
             delete_my_account: {
                 Args: Record<PropertyKey, never>;
                 Returns: undefined;
+            };
+            // Uygulamanın kurallarıyla çekilme (son 6 saatte −50, puan iadesi, yedekten terfi; hollysport-app 0138/0140).
+            withdraw_registration: {
+                Args: { event_id: string };
+                Returns: undefined;
+            };
+            // Uygulamanın puan ve rozet özeti (hollysport-app 0106/0128).
+            my_points: {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
+            };
+            my_badges: {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
             };
         };
         Enums: {

@@ -6,6 +6,8 @@ import Footer from "@/components/layout/footer";
 import ProfileDashboard, {
     type MyRegistration,
 } from "@/components/auth/profile-dashboard";
+import AppSummaryCard from "@/components/auth/app-summary-card";
+import { loadAppSummary } from "@/lib/auth/app-summary";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -26,7 +28,7 @@ export default async function ProfilePage() {
         redirect("/");
     }
 
-    const [{ data: profile }, { data: workouts }] =
+    const [{ data: profile }, { data: workouts }, appSummary] =
         await Promise.all([
             supabase
                 .from("profiles")
@@ -42,6 +44,8 @@ export default async function ProfilePage() {
                 )
                 .eq("user_id", user.id)
                 .order("created_at", { ascending: false }),
+            // Uygulamadaki hesabın özeti (ortak veritabanı); uygulama verisi yoksa null.
+            loadAppSummary(supabase, user.id),
         ]);
 
     /*
@@ -82,6 +86,7 @@ export default async function ProfilePage() {
             <Navbar />
 
             <main className="min-h-screen bg-white px-4 py-16 text-ink sm:px-6 md:px-10 md:py-24 lg:px-16">
+                {appSummary ? <AppSummaryCard summary={appSummary} /> : null}
                 <ProfileDashboard
                     email={user.email ?? ""}
                     profile={profile}
