@@ -2,6 +2,12 @@
 
 Önemli değişiklikler tarih sırasıyla (en yeni üstte). Tarihler `git log` çıktısından alınmıştır.
 
+## 2026-12-09 — iOS Universal Links: etkinlik linkleri uygulamada açılır
+
+- **Neden:** paylaşılan etkinlik linki (`https://hollysport.net/events/<slug>`) iPhone'da Holly Sport uygulaması kuruluysa uygulamada açılsın. Uygulama tarafı (`associatedDomains: applinks:hollysport.net`, `app/events/[slug]`) hazırdı; Apple'ın sitede aradığı dosya eksikti (Apple Team ID Umut'tan 09.12'de geldi).
+- **Değişiklik:** `app/.well-known/apple-app-site-association/route.ts`: statik JSON (`application/json`, 1 saat önbellek), `appIDs: WBRDG35Q8Y.com.hollysport.app`, yalnız `/events/*`. Uzantısız adres olduğu için statik dosya yerine route. Proxy yalnız `/admin`'i yönlendirdiği için etkilenmez. Şema değişikliği yok.
+- **Kontroller:** `npx tsc --noEmit` exit 0; `npm run lint` 0 hata; `npm run build` exit 0, rota statik üretildi (200, `content-type: application/json`). Gerçek iPhone'da denemek için canlıya push + uygulamanın App Store/TestFlight build'i gerekir.
+
 ## 2026-12-09 — Uygulama gizlilik metni güncellendi (Holly Sport, Seul)
 
 - **Neden:** uygulamanın gizlilik politikası 08.12'de Umut'un cevaplarıyla güncellendi (marka "Holly Sport", sunucu bölgesi Güney Kore (Seul), adres Avcılar/İstanbul). App Store ve Google Play gizlilik adresi `/privacy#uygulama` olduğu için sitedeki kopya da aynı olmalı.
