@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
+import { privateEventIds } from "@/lib/events/visibility";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isActiveRegistrationStatus } from "@/lib/events/registration-status";
@@ -82,7 +83,11 @@ export default async function JoinPage({
             .gte("ends_at", now)
             .order("starts_at", { ascending: true });
 
-        const events = (availableEvents ?? []) as EventItem[];
+        // Uygulamanın özel etkinliklerine siteden başvurulmaz (ortak veritabanı).
+        const hidden = await privateEventIds(supabase);
+        const events = ((availableEvents ?? []) as EventItem[]).filter(
+            (event) => !hidden.has(event.id),
+        );
 
         const selectableEvents = events.filter((event) => {
             const deadlinePassed =
@@ -213,7 +218,7 @@ export default async function JoinPage({
         .eq("status", "published")
         .maybeSingle();
 
-    if (error || !selectedEvent) {
+    if (error || !selectedEvent || (await privateEventIds(supabase)).has(selectedEvent.id)) {
         return (
             <>
                 <Navbar />

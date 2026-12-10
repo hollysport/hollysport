@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
     title: "Gizlilik Politikası | Holly Sport",
     description:
-        "Holly Sport internet sitesinin ve Hollysport mobil uygulamasının gizlilik, veri kullanımı ve güvenlik politikası.",
+        "Holly Sport internet sitesinin ve Holly Sport mobil uygulamasının gizlilik, veri kullanımı ve güvenlik politikası.",
 };
 
 const sections = [
@@ -35,13 +35,13 @@ const sections = [
                 </p>
 
                 <p className="mt-4">
-                    Hollysport mobil uygulamasına (iOS ve Android) özgü
+                    Holly Sport mobil uygulamasına (iOS ve Android) özgü
                     kurallar bu sayfanın sonundaki{" "}
                     <a
                         href="#uygulama"
                         className="font-semibold text-holly-ink underline decoration-holly-ink/40 underline-offset-4"
                     >
-                        Hollysport mobil uygulaması
+                        Holly Sport mobil uygulaması
                     </a>{" "}
                     bölümündedir.
                 </p>
@@ -460,7 +460,7 @@ export default function PrivacyPage() {
                         </p>
 
                         <h2 className="mt-4 text-3xl font-extrabold tracking-[-0.04em] text-ink sm:text-4xl">
-                            Hollysport mobil uygulaması
+                            Holly Sport mobil uygulaması
                         </h2>
 
                         <div className="mt-5 max-w-3xl space-y-4 text-sm leading-7 text-ink-soft sm:text-base">

@@ -135,7 +135,33 @@ export async function cancelEventRegistration(
         };
     }
 
-    // 4) Onaylı kayıtta önce sayacı düzelt
+    // 4) Uygulamayla aynı kurallarla çekilme (ortak veritabanı): son 6 saatte onaylı kayıtta −50 puan,
+    //    puanla ödenen puanın iadesi/kesilmesi, yedekten terfi, ikili/misafir/araç temizliği. Kullanıcının kendi
+    //    oturumuyla çağrılır; kayıt silinmez, "İptal edildi" olarak kalır. PGRST202 = fonksiyon bu veritabanında
+    //    yok (uygulamanın göçleri canlıya uygulanmadan önce): eski yola düşülür.
+    const { error: withdrawError } = await supabase.rpc(
+        "withdraw_registration",
+        { event_id: registration.event_id },
+    );
+
+    if (!withdrawError) {
+        return { success: true };
+    }
+
+    if (withdrawError.code !== "PGRST202") {
+        console.error("cancelEventRegistration: withdraw_registration hatası:", {
+            message: withdrawError.message,
+            code: withdrawError.code,
+            registrationId,
+            userId: user.id,
+        });
+        return {
+            success: false,
+            error: withdrawError.message || "Katılım iptal edilemedi.",
+        };
+    }
+
+    // 4b) Eski yol: onaylı kayıtta önce sayacı düzelt
     if (registration.status === "approved") {
         const { error: rpcError } = await supabaseAdmin.rpc(
             "review_event_registration",

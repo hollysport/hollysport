@@ -309,7 +309,7 @@ export default function ProfileDashboard({
         setErrorMessage("");
 
         const confirmed = window.confirm(
-            "Etkinlik katılımını iptal etmek istediğine emin misin? Kaydın listeden kaldırılacak.",
+            "Etkinlik katılımını iptal etmek istediğine emin misin? Etkinliğe 6 saatten az kaldıysa onaylı katılımı iptal etmek −50 puan cezasıdır; ücretli etkinlikte katılım ücreti yine ödenir.",
         );
 
         if (!confirmed) return;

@@ -1,7 +1,7 @@
-// Hollysport mobil uygulamasının gizlilik politikası (App Store / Google Play gizlilik adresi: /privacy#uygulama).
+// Holly Sport mobil uygulamasının gizlilik politikası (App Store / Google Play gizlilik adresi: /privacy#uygulama).
 // KAYNAK: hollysport-app reposu docs/hukuk/gizlilik-politikasi.md (uygulamadaki metnin birebir kopyası).
 // Elle düzenleme: uygulamadaki metin değişince bu dosya oradan yeniden üretilir. Sitede yer tutucu yayınlanmaz;
-// sorumlunun adresi ve sunucu bölgesi sitenin kendi ifadeleriyle yazılır.
+// taslak uyarısı ve sorumlunun açık adresi sitede gösterilmez.
 
 export type AppPrivacySection = {
     title: string;
@@ -9,10 +9,10 @@ export type AppPrivacySection = {
     items: string[];
 };
 
-export const APP_PRIVACY_VERSION = "2026-12-01";
+export const APP_PRIVACY_VERSION = "2026-12-08";
 
 export const APP_PRIVACY_INTRO: string[] = [
-    "Bu politika Hollysport mobil uygulaması (iOS ve Android) için geçerlidir. Uygulamayı geliştiren ve işleten: Umut Küçük (e-posta: iletisim@hollysport.net). Politikanın web adresi: https://hollysport.net/privacy. Ayrıntılı hukuki bilgi için KVKK Aydınlatma Metni ve Açık Rıza Metni'ne de bak."
+    "Bu politika Holly Sport mobil uygulaması (iOS ve Android) için geçerlidir. Uygulamayı geliştiren ve işleten: Umut Küçük (e-posta: iletisim@hollysport.net). Politikanın web adresi: https://hollysport.net/privacy. Ayrıntılı hukuki bilgi için KVKK Aydınlatma Metni ve Açık Rıza Metni'ne de bak."
 ];
 
 export const APP_PRIVACY_SECTIONS: AppPrivacySection[] = [
@@ -51,7 +51,7 @@ export const APP_PRIVACY_SECTIONS: AppPrivacySection[] = [
         "paragraphs": [],
         "items": [
             "Diğer üyeler ve adminler: Aydınlatma Metni md.6'da ayrıntılı. Telefon, e-posta ve doğum tarihin diğer üyelere gösterilmez.",
-            "Hizmet sağlayıcılar (bizim adımıza işleyenler): Supabase (veri tabanı, kimlik doğrulama, dosya depolama; sunucuları Türkiye dışında bulunabilir), Expo ve Apple/Google bildirim hizmetleri, Resend (e-posta gönderim hizmeti).",
+            "Hizmet sağlayıcılar (bizim adımıza işleyenler): Supabase (veri tabanı, kimlik doğrulama, dosya depolama; Güney Kore (Seul)), Expo ve Apple/Google bildirim hizmetleri, Resend (e-posta gönderim hizmeti).",
             "Google Haritalar: \"Haritada aç\" dediğinde yer bilgisi Google'a gider.",
             "Kamu kurumları: yalnız kanuni talep halinde."
         ]
@@ -90,7 +90,7 @@ export const APP_PRIVACY_SECTIONS: AppPrivacySection[] = [
     {
         "title": "Yürürlük",
         "paragraphs": [
-            "Yürürlük tarihi: 1 Aralık 2026. Sürüm: 2026-12-01."
+            "Yürürlük tarihi: 8 Aralık 2026. Sürüm: 2026-12-08."
         ],
         "items": []
     }
