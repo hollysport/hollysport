@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { AlertCircle, Loader2, Send } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/client";
+import TurnstileWidget from "@/components/security/TurnstileWidget";
 
 type FieldName =
     | "fullName"
@@ -11,9 +11,35 @@ type FieldName =
     | "phone"
     | "subject"
     | "question"
-    | "kvkk";
+    | "kvkk"
+    | "turnstile";
 
 type FieldErrors = Partial<Record<FieldName, string>>;
+
+type ApiResponse = {
+    success?: boolean;
+    message?: string;
+    field?: string;
+};
+
+function mapApiField(field?: string): FieldName | null {
+    if (
+        field === "fullName" ||
+        field === "email" ||
+        field === "phone" ||
+        field === "subject" ||
+        field === "question" ||
+        field === "turnstile"
+    ) {
+        return field;
+    }
+
+    if (field === "kvkkAccepted") {
+        return "kvkk";
+    }
+
+    return null;
+}
 
 function isValidEmail(value: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(value);
@@ -34,8 +60,6 @@ function isValidTurkishMobilePhone(value: string) {
 }
 
 export default function QuestionForm() {
-    const supabase = createClient();
-
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
@@ -43,6 +67,14 @@ export default function QuestionForm() {
     const [subject, setSubject] = useState("");
     const [question, setQuestion] = useState("");
     const [kvkkAccepted, setKvkkAccepted] = useState(false);
+
+    /* Bot tuzağı — kullanıcıya gösterilmez */
+    const [website, setWebsite] = useState("");
+
+    const [turnstileToken, setTurnstileToken] =
+        useState<string | null>(null);
+    const [turnstileResetKey, setTurnstileResetKey] =
+        useState(0);
 
     const [fieldErrors, setFieldErrors] =
         useState<FieldErrors>({});
@@ -61,6 +93,11 @@ export default function QuestionForm() {
 
             return nextErrors;
         });
+    }
+
+    function resetTurnstile() {
+        setTurnstileToken(null);
+        setTurnstileResetKey((current) => current + 1);
     }
 
     function validateForm() {
@@ -117,6 +154,11 @@ export default function QuestionForm() {
                 "KVKK bilgilendirmesini kabul etmelisin.";
         }
 
+        if (!turnstileToken) {
+            errors.turnstile =
+                "Güvenlik doğrulamasını tamamlamalısın.";
+        }
+
         return errors;
     }
 
@@ -142,33 +184,66 @@ export default function QuestionForm() {
         setIsSubmitting(true);
 
         try {
-            const { error } = await supabase
-                .from("contact_questions")
-                .insert({
-                    full_name: fullName.trim(),
-                    email: email.trim().toLowerCase(),
-                    phone: phone.trim() || null,
-                    category,
-                    subject: subject.trim(),
-                    question: question.trim(),
-                    kvkk_accepted: kvkkAccepted,
-                });
+            const response = await fetch(
+                "/api/forms/contact",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        fullName: fullName.trim(),
+                        email: email.trim().toLowerCase(),
+                        phone: phone.trim(),
+                        category,
+                        subject: subject.trim(),
+                        question: question.trim(),
+                        kvkkAccepted,
+                        turnstileToken,
+                        website,
+                    }),
+                },
+            );
 
-            if (error) {
-                console.error(
-                    "İletişim formu gönderim hatası:",
-                    error,
+            let result: ApiResponse;
+
+            try {
+                result =
+                    (await response.json()) as ApiResponse;
+            } catch {
+                result = {
+                    success: false,
+                    message:
+                        "Sunucudan geçerli bir yanıt alınamadı.",
+                };
+            }
+
+            if (!response.ok || !result.success) {
+                const apiField = mapApiField(
+                    result.field,
                 );
+
+                if (apiField) {
+                    setFieldErrors({
+                        [apiField]:
+                            result.message ??
+                            "Bu alanı kontrol et.",
+                    });
+                }
 
                 setErrorMessage(
-                    "Mesaj gönderilemedi. Lütfen birkaç dakika sonra tekrar dene.",
+                    result.message ??
+                        "Mesaj gönderilemedi. Lütfen birkaç dakika sonra tekrar dene.",
                 );
+
+                resetTurnstile();
 
                 return;
             }
 
             setSuccessMessage(
-                "Sorun başarıyla gönderildi. Holly Sport ekibi seninle iletişime geçecek.",
+                result.message ??
+                    "Sorun başarıyla gönderildi. Holly Sport ekibi seninle iletişime geçecek.",
             );
 
             setFullName("");
@@ -179,6 +254,8 @@ export default function QuestionForm() {
             setQuestion("");
             setKvkkAccepted(false);
             setFieldErrors({});
+
+            resetTurnstile();
         } catch (error) {
             console.error(
                 "Beklenmeyen iletişim formu hatası:",
@@ -188,6 +265,8 @@ export default function QuestionForm() {
             setErrorMessage(
                 "Beklenmeyen bir hata oluştu. İnternet bağlantını kontrol edip tekrar dene.",
             );
+
+            resetTurnstile();
         } finally {
             setIsSubmitting(false);
         }
@@ -203,8 +282,33 @@ export default function QuestionForm() {
         <form
             noValidate
             onSubmit={handleSubmit}
-            className="rounded-[2rem] border border-line bg-white p-6 shadow-sm sm:p-8"
+            className="relative rounded-[2rem] border border-line bg-white p-6 shadow-sm sm:p-8"
         >
+            {/*
+              * Bot tuzağı (honeypot): gerçek kullanıcıda görünmez,
+              * doldurulursa sunucu sahte başarı döner.
+              */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+            >
+                <label htmlFor="contact-website">
+                    İnternet sitesi
+                </label>
+
+                <input
+                    id="contact-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(event) =>
+                        setWebsite(event.target.value)
+                    }
+                />
+            </div>
+
             <div className="grid gap-5 sm:grid-cols-2">
                 <label htmlFor="contact-full-name">
                     <span className="mb-2 block text-sm font-semibold text-ink">
@@ -532,9 +636,35 @@ export default function QuestionForm() {
                 </div>
             )}
 
+            <div className="mt-6 rounded-2xl border border-line bg-shell p-4">
+                <TurnstileWidget
+                    action="contact_form"
+                    resetKey={turnstileResetKey}
+                    theme="light"
+                    onTokenChange={(token) => {
+                        setTurnstileToken(token);
+
+                        if (token) {
+                            clearFieldError("turnstile");
+                            setErrorMessage("");
+                        }
+                    }}
+                />
+
+                {fieldErrors.turnstile && (
+                    <span
+                        id="contact-turnstile-error"
+                        className="mt-2 flex items-start gap-1.5 text-sm font-medium text-red-600"
+                    >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        {fieldErrors.turnstile}
+                    </span>
+                )}
+            </div>
+
             <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !turnstileToken}
                 className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-holly px-7 text-sm font-bold text-ink transition hover:bg-[#1fc461] disabled:cursor-not-allowed disabled:opacity-60"
             >
                 {isSubmitting ? (

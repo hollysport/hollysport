@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
@@ -33,6 +34,42 @@ export default function SupportPage() {
                             fazla insana ulaşmasına katkı
                             sağlayabilirsin.
                         </p>
+
+                        <div className="mt-12 max-w-3xl rounded-3xl border border-line bg-shell p-6 sm:p-9">
+                            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                                Bir kahve de senden olsun! ☕
+                            </h2>
+
+                            <div className="mt-5 space-y-4 text-base leading-7 text-ink-soft">
+                                <p>
+                                    Holly Sport, hiçbir kurum veya
+                                    kuruluşa bağlı olmayan, gönüllülük
+                                    esasıyla yürütülen bağımsız bir spor
+                                    topluluğudur.
+                                </p>
+
+                                <p>
+                                    Topluluğumuzun tek destekçileri yine
+                                    bizleriz. Holly Sport’un
+                                    sürdürülebilirliğine katkı sağlamak
+                                    ve daha fazla gence yeni imkanlar
+                                    sunabilmek için bize bir kahve
+                                    ısmarlayabilirsin. ☕
+                                </p>
+                            </div>
+
+                            <p className="mt-6 text-sm leading-6 text-ink/70">
+                                Kahve davetini iletmek veya destek
+                                hakkında konuşmak için{" "}
+                                <Link
+                                    href="/contact"
+                                    className="font-semibold text-orange-700 underline-offset-4 transition hover:underline"
+                                >
+                                    iletişim sayfasından
+                                </Link>{" "}
+                                bize ulaşabilirsin.
+                            </p>
+                        </div>
                     </div>
                 </section>
 

@@ -1,6 +1,36 @@
 # Proje Durumu — Holly Sport
 
-Son güncelleme: 2026-10-16
+Son güncelleme: 2026-10-21
+
+## 2026-10-22: 3. aşama — Preview/staging kurulum belgesi + C1–C10 test planı (hiçbiri çalıştırılmadı)
+
+- **Yeni:** `docs/security/preview-setup.md` (env adları, üretim-riski tablosu, `pg_dump --schema-only` ile tahminsiz şema kopyalama, bucket/RLS/Turnstile adımları, eksikler E1–E7) + `docs/preview/vercel-preview-test-plani.md` (C1–C10; her kontrolde beklenen sonuç ve DB/Storage yazım durumu; tümü "ÇALIŞTIRILMADI").
+- **Sınıflandırma:** modified 15 dosya (1. aşama işlerim) + untracked 5 grup + 21 galeri (kullanıcı, korundu). Mevcut kod **değiştirilmedi**; stage/commit/push/deploy/politika yok.
+- **Karar bekleyen E4:** `images.remotePatterns` staging hostname'e göre genişletilecek (kod değişikliği, onayınla).
+
+## 2026-10-22: Politika denetimi sonuçlandı + Preview planı hazır (deploy/politika YOK)
+
+- **Denetim:** Supabase'de 3 anon/yetkili INSERT politikası var (`reviews_public_insert`, `questions_public_insert`, `Public can upload review photos`). Kod denetimi: iki form da **artık API rotasını** kullanıyor; istemcide doğrudan insert/upload **kalmadı**. Planlanan kaldırma bu üçüyle sınırlı; `reviews_public_read`, `Public can read approved review photos`, admin politikaları ve **`event_registrations`** korunuyor.
+- **Hazırlanan (uygulanmadı):** `docs/sql/04-…kaldirma-plani.sql` (tek dosya, gerçek adlar, rollback, korunacaklar) + `docs/preview/vercel-preview-test-plani.md` (deploy + env adları + Turnstile hostname + veri izolasyonu + T-1…T-12).
+- **Sınır:** deploy yok, `--prod` yok, Supabase/Storage değişikliği yok, veri silme yok, commit yok; 21 galeri değişikliği korundu. Canlı entegrasyon testi **çalıştırılmadı** (raporlar "yapıldı" sayılmadı).
+
+## 2026-10-21: Yorum fotoğrafı sunucu yüklemesi + test altyapısı + docs/ hazırlıkları (ikinci dalga)
+
+- **Fotoğraf (kural ihlali olmadan sıkılaştırıldı):** `/api/forms/review` multipart'a geçti; dosya **sunucuda** magic bytes (JPG/PNG/WebP), MIME-çelişkisi, SVG ret ve 1 MB sınırıyla doğrulanıp **sunucu-üretilmiş UUID yolla** service-role ile `review-photos`'a yazılıyor; yükleme Turnstile + rate limit'ten **SONRA**, kayıt hatasında geri siliniyor. İstemcide anon Storage bağımlılığı kalktı; **hiçbir RLS/Storage politikası, şema veya auth akışı değiştirilmedi**.
+- **`npm test` (Node yerleşik runner, bağımlılık yok, sahte DB/Cloudflare — yan etki sıfır):** 37/37 geçti; hata yolları, onay (`consent`/`kvkk`) gerçekliği, action/rate-limit eşleşmesi, admin panel kolon sözleşmesi, yetim-fotoğraf temizliği, log maskelemesi + `registration`/`admin_login` regresyonu.
+- **Kullanıcıya teslim, UYGULANMADI:** `docs/sql/01-…salt-okunur.sql` (hesap silme FK/cascade), `docs/sql/02-anon-insert-izinlerini-kaldir.sql`, `docs/sql/03-review-photos-storage-politikasi.sql` (anon SELECT + admin politikaları korunmalı), `docs/security/csp-envanter-ve-test-plani.md` (report-only taslak; rapor endpoint'i yok → uygulanmadı).
+- **Doğrulama:** test 37/37, lint 0 hata, tsc 0, build 0. Galeri dosyaları korundu, commit yok.
+
+## 2026-10-21: Hukuki uyum denetimi sonrası güvenli düzeltmeler (grup grup uygulandı)
+
+- **Sınır:** denetim raporundan **yalnızca güvenli ve teknik açıdan net** maddeler; hukuki metin/KVKK aydınlatması, RLS & Storage politikaları, DB şema, admin yetki ve auth akışlarına dokunulmadı; sağlık verisi, çocuk katılımcı, veli izni, fotoğraf rızası için yeni metin üretilmedi; canlıya/DB'ye müdahale yok (yalnız `HEAD https://hollysport.net/` ile başlıklar okundu).
+- **Grup 1 — Loglardan PII temizliği:** `app/join/actions.ts`, `app/auth/actions.ts`, `app/training/actions.ts` (ad, e-posta, telefon, cinsiyet, doğum tarihi, spor, katılım tarihi, şablon adı, ölçü ve payload dökümü kaldırıldı; `event`/`user`/`registration` kimlikleri + `message`/`code` + `genderOk/sportsOk/joinOk` bayrakları korunarak hata ayıklama yeteneği sürdü). Yeni **`lib/security/log-redact.ts`** ile `detail`/`hint` içindeki `Failing row contains (...)`, `Key (email)=(...)` ve serbest e-posta desenleri maskelendi.
+- **Grup 2 — İletişim formu:** yeni `app/api/forms/contact/route.ts` (20 KB → Origin/Host → honeypot → doğrulama → Turnstile `contact_form` → rate limit 3/600 → service-role insert); `components/contact/QuestionForm.tsx` anon insert'i kaldırıldı, Turnstile + honeypot eklendi.
+- **Grup 3 — Yorum formu:** yeni `app/api/forms/review/route.ts` (aynı sıra, `review_form`); `components/reviews/ReviewForm.tsx` anon insert kaldırıldı. **Fotoğraf yükleme istemcide bırakıldı — `review-photos` Storage/RLS politikası DEĞİŞTİRİLMEDİ**; sunucu `photoPath`'i biçim (UUID + jpg/png/webp) + bucket varlığı üzerinden doğruluyor.
+- **Grup 4 — Başlıklar:** `next.config.ts` → `poweredByHeader: false`, `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` (geolocation/payment/usb/sensörler), `X-Permitted-Cross-Domain-Policies`. **CSP körlemesine eklenmedi** (kaynak envanteri çıkarıldı, TODO'da); **HSTS eklenmedi** (Vercel zaten `max-age=63072000`).
+- **Grup 5 — Admin login:** mevcut rate-limit RPC'si yeniden kullanıldı → `admin_login` 5 deneme/15 dk, **fail-open** (RPC hatasında giriş bloklanmaz); `rate-limited` hata mesajı login sayfasına eklendi. Canlı davranış testi TODO'da.
+- **Grup 6 — Hesap silme (araştırma, kod yok):** `deleteMyAccount` yalnız `auth.admin.deleteUser`; repoda migration yok → **cascade bilinmiyor, varsayım yapılmadı**. Bağımlı tablolar kod üzerinden envanterlendi (`profiles`, `saved_workouts.user_id`, `event_registrations.user_id`, `events.created_by`; `custom_program_requests`/`community_reviews`'ta `user_id` yok); profil avatarı Storage yüklemesi yok. Doğrulayıcı SQL TODO'ya eklendi — kullanıcı çalıştıracak.
+- **Doğrulama:** `npm run lint` 0 hata (5 önceden varan `<img>` uyarısı), `npx tsc --noEmit` exit 0, `npm run build` başarılı (43 route; `/api/forms/contact`, `/api/forms/review` üretildi).
 
 ## 2026-10-16: Production yayını — 9 commit push edildi, Vercel canlıda
 

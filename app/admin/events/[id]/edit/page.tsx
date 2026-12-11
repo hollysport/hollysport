@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import EventForm, {
   type EventFormInitialData,
 } from "@/components/admin/event-form";
+import { isMissingColumnError } from "@/lib/events/visibility";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
 type EditEventPageProps = {
@@ -17,9 +18,7 @@ export default async function EditEventPage({
   const { id } = await params;
   const { supabase } = await requireAdmin();
 
-  const { data: event, error } = await supabase
-    .from("events")
-    .select(`
+  const eventColumns = `
       id,
       slug,
       title,
@@ -43,9 +42,26 @@ export default async function EditEventPage({
       featured,
       status,
       published_at
-    `)
+    `;
+
+  /*
+   * website_visibility (docs/sql/05-website-visibility-gecis.sql) kolonu yoksa
+   * (42703/PGRST204) alanısız tekrar sorgulanır; düzenleme sayfası hata vermez
+   * ve form site görünürlüğü alanını göndermez, mevcut değer korunur.
+   */
+  let { data: event, error } = await supabase
+    .from("events")
+    .select(`${eventColumns}, website_visibility`)
     .eq("id", id)
     .maybeSingle();
+
+  if (error && isMissingColumnError(error, "website_visibility")) {
+    ({ data: event, error } = await supabase
+      .from("events")
+      .select(eventColumns)
+      .eq("id", id)
+      .maybeSingle());
+  }
 
   if (error || !event) {
     notFound();

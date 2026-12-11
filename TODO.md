@@ -2,6 +2,14 @@
 
 ## Kritik güvenlik
 
+- [ ] **Hukuki uyum — kalan açık maddeler (hukukçu kararı gerekiyor; 2026-10-21 denetimi):** `ProgramRequestDialog.tsx` (yaş/boy/kilo/sakatlık geçmişi) ve `auth-dialog.tsx` (kayıt) hiçbir aydınlatma/onay metni olmadan kişisel veri topluyor; iletişim ve yorum formlarının rıza metinlerinde `/kvkk` bağlantısı yok; `app/kvkk`'da özel nitelikli veri (sağlık), saklama süresi ve Cloudflare işleyicisi yok. **Metin uydurmadan, hukukçunun onayladığı ifadelerle** düzeltilecek.
+- [ ] **Preview entegrasyon testleri — 3. aşama (plan HAZIR, hiçbir kontrol çalıştırılmadı):** Kurulum sırası → **`docs/security/preview-setup.md`** (6 env adı, üretim riski tablosu, şema kopyalama yöntemi: `pg_dump --schema-only` salt-okunur → staging, bucket'lar, Turnstile staging widget, eksikler E1–E7). 10 kontrollük test matrisi → **`docs/preview/vercel-preview-test-plani.md`** (C1–C10: beklenen sonuç + DB/Storage yazım durumu, hepsi "ÇALIŞTIRILMADI").
+- [ ] **E4 — `next.config.ts` `images.remotePatterns` genişletilmesi (onay bekliyor):** şu an yalnız `ycxxopwtddzkmkjrwdii.supabase.co` izinli; **staging proje hostname'i farklıysa `event-media` görselleri `next/image` 400 ile reddedilir**. `*.supabase.co` wildcard'ına genişletme kod değişikliği → açık onayınla uygulanır.
+- [ ] **İletişim/yorum formlarının canlı Turnstile testi (2026-10-21):** `/api/forms/contact` ve `/api/forms/review` canlıda üretim Turnstile anahtarıyla uçtan uca denenmeli. **Yerel `npm test` bunu kanıtlamaz** (sahte Turnstile/DB). Tam test matrisi (T-1…T-12) hazır: **`docs/preview/vercel-preview-test-plani.md`** — deploy adımları, 6 env değişken adı, Turnstile hostname uyarısı ve veri-izolasyon seçenekleri orada. **Hiçbiri henüz çalıştırılmadı.**
+- [ ] **Anon YAZMA politika kaldırma (yalnızca 3 politika; HENÜZ ÇALIŞTIRILDI MI? HAYIR):** Tek geçerli plan → **`docs/sql/04-anon-yazma-politikalari-kaldirma-plani.sql`** (gerçek adlarla: `reviews_public_insert`, `questions_public_insert`, `Public can upload review photos`). `02-…` ve `03-…` dosyaları yer tutucu adlar taşıdığı için **geçersiz işaretlendi**. Sıra: Preview'da T-6/T-7 doğrulan → sonra sen B bölümünü çalıştır. **Korunacaklar:** `reviews_public_read`, `Public can read approved review photos`, tüm admin politikaları ve **`event_registrations` politikası (değiştirilmiyor)**.
+- [ ] **Hesap silme cascade doğrulaması:** Hazır **salt-okunur** sorgular → **`docs/sql/01-hesap-silme-iliskileri-salt-okunur.sql`** (FK + `ON DELETE`, veri sayıları, storage envanteri). Supabase SQL Editor'da çalıştır, sonucu paylaş; silme koduna ek temizlik gerekip gerekmediğine birlikte karar verelim (ben varsayım yapmayacağım).
+- [ ] **`review-photos` okuma politikaları KORUNACAK:** anon SELECT ve `Public can read approved review photos` (imzalı URL üretimi buna bağlı) — kaldırma planında bile dokunulmaz.
+
 - [ ] `custom_program_requests` durum kolonu (Supabase dashboard — SQL'i sen çalıştır, bana gösterme):
   ```sql
   -- Mevcut kolonları kontrol:
@@ -15,17 +23,7 @@
   Not: SQL çalışana kadar admin sayfası (`/admin/custom-training-requests`) kolonsuz sarmalayla açılır ve SQL bandını gösterir; durum değiştirme butonları `PGRST204` hatasını aynen döner.
 - [ ] Özel antrenman talebi formuna Turnstile da ekle (şu an honeypot + rate limit var; kayıt formundaki `TurnstileWidget` deseni `action="program_request"` ile kopyalanabilir).
 
-- [ ] RLS gözden geçirme (Supabase dashboard): kayıt formu service-role'a taşındığı için `event_registrations` tablosundaki anon/authenticated INSERT politikası artık gerekli değil. İlgili policy adlarını kontrol edip kaldır:
-  ```sql
-  -- Önce mevcut politikaları listele:
-  select policyname, cmd, roles
-  from pg_policies
-  where tablename = 'event_registrations';
-
-  -- Anon insert politikasını kaldır (adı sende farklı olabilir):
-  -- drop policy if exists "<policy_adi>" on public.event_registrations;
-  ```
-  Not: admin paneli `review_event_registration` RPC'sini kullanıyor; bu RPC'nin varlığını ve yetkilerini de dashboard'dan doğrula.
+- [x] **`event_registrations` RLS — 2026-10-22 talimatıyla DOKUNMA:** anon/authenticated INSERT politikası **kaldırılmayacak ve değiştirilmeyecek**. Önceki kaldırma önerisi bu talimatla geçersizdir. (RPC `review_event_registration` varlığı dashboard'dan doğrulanabilir; politika değişikliği yok.)
 - [ ] `saved_workouts` RLS politikası (Supabase dashboard — SQL'i sen çalıştır, bana gösterme):
   ```sql
   -- Önce mevcut politikaları listele:
@@ -43,9 +41,11 @@
   ```
   Not: şu an insert `42501` ile engelleniyor ve `saveWorkout` service-role fallback'e düşüyor; politika eklenirse normal yol çalışır.
 - [ ] `.env.local` değerlerinin canlı (Vercel/hosting) ortam değişkenleriyle birebir tanımlı olduğunu doğrula (`SUPABASE_SECRET_KEY`, `TURNSTILE_SECRET_KEY`, `FORM_RATE_LIMIT_SALT`).
-- [ ] Production Turnstile anahtarlarıyla üç formu canlıda test et.
+- [ ] Production Turnstile anahtarlarıyla dört formu canlıda test et (kayıt, iletişim, yorum, destek).
 
 ## Altyapı
+
+- [ ] **CSP (2026-10-21, bilinçli olarak uygulanmadı):** `next.config.ts`'e körlemesine CSP eklenmedi. Kaynak envanteri + report-only taslak + 6 adımlı test planı → **`docs/security/csp-envanter-ve-test-plani.md`**. Gerçek raporlama endpoint'i (`report-uri`/`report-to`) yok → sahte endpoint **oluşturulmadı**, politika **uygulanmadı**. Sırası: rapor endpoint'i tasarla (senin kararın) → report-only ekle (onayınla) → 30 dk gözlem → nonce (`proxy.ts`) için ayrı yetki.
 
 - [x] **Geçici görsel artıkları temizlendi (2026-10-16):** commit'lenmiş iki Windows editör artığı silindi — `public/images/gallery/diger/IMG_9448.jpeg.~tmp` (19.06 MB) ve `public/images/gallery/trekkinghiking/IMG_6266.jpg~RFa1d1972.TMP` (0 KB; kullanıcı "diger/" yazmıştı, gerçek klasör `trekkinghiking/`). `.gitignore`'a `*.~tmp` ve `*~RF*.TMP` eklendi (`git check-ignore` ile doğrulandı; normal `.jpg`/`.jpeg`/`.JPG` fotoğraflar ignore edilmiyor). Her iki silme `git status`'ta ` D` olarak kayıtlı, henüz commit edilmedi.
 - [ ] **Kodlama önleme:** BOM'suz UTF-8 dosyalarda PowerShell `Get-Content`/`Set-Content` kullanma (2026-10-15 `app/faq/page.tsx` mojibake olayının kaynağı). Okuma/yazmada UTF-8'i açıkça belirt: `Get-Content -Encoding UTF8` veya `[System.IO.File]::ReadAllText/WriteAllText($p, $t, [System.Text.UTF8Encoding]::new($false))`. Yeni bir Türkçe metin girerken kayıt sonrası bayt seviyesi doğrulama yap.
@@ -55,6 +55,9 @@
 - [ ] `supabase/` migration klasörü yok; şema/RLS değişikliklerini ileride migration olarak takip etmeyi değerlendir.
 
 ## Test
+
+- [x] **Otomatik test altyapısı (2026-10-21, `npm test` — 37/37 geçti):** Node 24 yerleşik `node --test` + ESM loader (`tests/helpers/`) — **yeni bağımlılık yok**. Sahte Turnstile/rate-limit/Supabase stub'ları → testler **canlı DB/Storage/Cloudflare'e tek istek atmaz**. `tests/forms-api.test.mjs` (contact/review/registration hata yolları, magic bytes/SVG/MIME, UUID yolu, yetim-fotoğraf temizliği, log maskeleme, admin kolon sözleşmesi) + `tests/admin-login.test.mjs` (rate-limited/fail-open/not-admin/invalid-credentials). Loader `@/` alias'ını ve `server-only`/`next/*`/'lib/security'/'lib/supabase' bağımlılıklarını stub'luyor — route/aksiyon dosyalarının **gerçek kodu** çalışır.
+- [ ] **Test kapsamı sınırları (bilinçli):** 1) canlı Turnstile token'ı yok → başarı yolunun canlı doğrulası TODO'daki elle test maddesinde; 2) `storage.upload` stub üzerinden doğrulandı (gerçek Supabase Storage'a yazım canlı testte) — yeni bağımlılık eklenmeden gerçek entegrasyon testi yapılmadı; 3) `support`/`dream` rotaları test kapsamı dışında (kodları bu turda yalnız log maskelemesiyle değişti).
 
 - [x] **Production yayını (tamamlandı, 2026-10-16):** 9 mantıklı commit `main` → `origin` push edildi (`bb26148` → `f5b68c9`, 198 dosya), Vercel Git entegrasyonuyla otomatik production deployment canlıya alındı. **Canlı kanıt:** yeni CSS chunk + `a{color:inherit;text-decoration:none}` kuralı `@layer base`'te, geçici `.holly-hero-secondary-link` canlıda yok; `/`, `/faq`, `/events`, `/gallery`, `/admin/login` HTTP 200; hero "Etkinlikleri Keşfet" butonu canlıda `text-white`+`border-white`+`bg-transparent`, hedef `/events`. Ekran görüntülü/görsel teyit yapılamadı (tarayıcı bağlı değildi) — aşağıdaki manuel maddeler canlıda elle kontrol edilmeli.
 - [x] **Global bağlantı renk katmanı (uygulandı, 2026-10-16):** `app/globals.css` içindeki katmansız `a { color: inherit; text-decoration: none; }` kuralı `@layer base` katmanına taşındı → `text-white`, `text-holly-ink`, `hover:text-*` gibi renk yardımcı sınıfları artık bağlantıları doğru şekilde etkiliyor (`utilities > base`). `text-decoration: none` aynı katmanda korundu, `!important`/inline style yok. 68 gerçek `<a>`/`<Link>` denetlendi: beyaz zeminde `text-white` (görünmez metin) yok, `text-holly-ink` + açık yeşil tint ve `text-ink` + yeşil zemin kombinasyonları kontrastlı. Navbar, footer, etkinlik kartları, SSS, admin bağlantılarında istenmeyen renk kayması yok. Geçici `.holly-hero-secondary-link` sınıfı hem `globals.css`'ten hem `Hero.tsx`'ten kaldırıldı. Doğrulama: `tsc`/`lint`/`build`/`diff-check` temiz, servis edilen CSS kaskad kanıtı alındı; ekran görüntüsü tarayıcı bağlı olmadığından yapılamadı (aşağıda manuel kontrol maddesi).
@@ -80,6 +83,7 @@
   - `app/events/page.tsx`, `app/events/[slug]/page.tsx`, `app/join/page.tsx` → render içinde `Date.now()` kullanımı (purity kuralı).
   - `components/gallery/GalleryGrid.tsx` → effect içinde senkron `setShuffledImages`.
 - [ ] Form rate-limit RPC'sinin (`check_and_record_form_rate_limit`) davranışını yük altında test et.
+- [ ] **Admin login rate limit (2026-10-21 eklendi; yerel test `npm test` ile geçti, canlı test gerekli):** yanlış e-posta/şifreyle 5 deneme → 6. denemede `rate-limited` hatası ve 15 dk bekleme; **doğru bilgilerle giriş bozulmamalı**; RPC/`FORM_RATE_LIMIT_SALT` eksikliğinde giriş yine açılmalı (fail-open). Yerel kanıt: `tests/admin-login.test.mjs` (6/6).
 - [ ] Registration akışı uçtan uca: doluluk, son başvuru geçmiş, kapalı kayıt, mükerrer e-posta (409) senaryoları.
 - [ ] Tek tuşla etkinlik katılım uçtan uca (üye): ilk kayıtta **"Kaydınız tamamlanmıştır"**, ikinci denemede yalnızca gerçek kayıt varsa "zaten kayıtlısın"; iptal/ret sonrası yeniden katılım `pending` olarak açılmalı.
 - [ ] Telefon validasyonu: kayıt formu + profil (9 haneli, 16 haneli, harf içeren numaralar reddedilmeli; boş bırakılabilir).

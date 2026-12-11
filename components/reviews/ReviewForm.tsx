@@ -9,7 +9,13 @@ import {
     X,
 } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/client";
+import TurnstileWidget from "@/components/security/TurnstileWidget";
+
+type ApiResponse = {
+    success?: boolean;
+    message?: string;
+    field?: string;
+};
 
 const membershipOptions = [
     "1 aydan kısa süredir",
@@ -32,8 +38,6 @@ const allowedImageTypes = [
 const maximumImageSize = 1024 * 1024;
 
 export default function ReviewForm() {
-    const supabase = createClient();
-
     const [fullName, setFullName] = useState("");
     const [rating, setRating] = useState(0);
     const [hoveredRating, setHoveredRating] = useState(0);
@@ -42,6 +46,14 @@ export default function ReviewForm() {
     const [photo, setPhoto] = useState<File | null>(null);
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [consent, setConsent] = useState(false);
+
+    /* Bot tuzağı — kullanıcıya gösterilmez */
+    const [website, setWebsite] = useState("");
+
+    const [turnstileToken, setTurnstileToken] =
+        useState<string | null>(null);
+    const [turnstileResetKey, setTurnstileResetKey] =
+        useState(0);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [successMessage, setSuccessMessage] = useState("");
@@ -102,6 +114,11 @@ export default function ReviewForm() {
         setConsent(false);
     }
 
+    function resetTurnstile() {
+        setTurnstileToken(null);
+        setTurnstileResetKey((current) => current + 1);
+    }
+
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -143,70 +160,93 @@ export default function ReviewForm() {
             return;
         }
 
+        if (!turnstileToken) {
+            setErrorMessage(
+                "Lütfen güvenlik doğrulamasını tamamla.",
+            );
+            return;
+        }
+
         setIsSubmitting(true);
 
-        let uploadedPhotoPath: string | null = null;
-
         try {
+            /*
+             * Fotoğraf dâhil TÜM veri sunucuya multipart ile
+             * gider; anon → Storage yüklemesi KALDIRILDI.
+             * Yol, dosya doğrulaması ve Storage yazımı
+             * sunucuda yapılır (bkz. app/api/forms/review).
+             */
+            const formData = new FormData();
+
+            formData.append("fullName", cleanFullName);
+            formData.append("rating", String(rating));
+            formData.append(
+                "membershipDuration",
+                membershipDuration,
+            );
+            formData.append("comment", cleanComment);
+            formData.append(
+                "consent",
+                consent ? "true" : "false",
+            );
+            formData.append(
+                "turnstileToken",
+                turnstileToken ?? "",
+            );
+            formData.append("website", website);
+
             if (photo) {
-                const extension = photo.name
-                    .split(".")
-                    .pop()
-                    ?.toLocaleLowerCase("tr-TR");
-
-                if (!extension) {
-                    throw new Error(
-                        "Fotoğraf uzantısı belirlenemedi.",
-                    );
-                }
-
-                uploadedPhotoPath = `${crypto.randomUUID()}.${extension}`;
-
-                const { error: uploadError } = await supabase.storage
-                    .from("review-photos")
-                    .upload(uploadedPhotoPath, photo, {
-                        cacheControl: "3600",
-                        upsert: false,
-                        contentType: photo.type,
-                    });
-
-                if (uploadError) {
-                    throw new Error(
-                        `Fotoğraf yüklenemedi: ${uploadError.message}`,
-                    );
-                }
+                formData.append("photo", photo);
             }
 
-            const { error: insertError } = await supabase
-                .from("community_reviews")
-                .insert({
-                    full_name: cleanFullName,
-                    rating,
-                    membership_duration: membershipDuration,
-                    comment: cleanComment,
-                    photo_path: uploadedPhotoPath,
-                    consent: true,
-                    status: "pending",
-                    approved_at: null,
-                });
+            const response = await fetch(
+                "/api/forms/review",
+                {
+                    method: "POST",
+                    body: formData,
+                },
+            );
 
-            if (insertError) {
-                throw new Error(
-                    `Görüş gönderilemedi: ${insertError.message}`,
+            let result: ApiResponse;
+
+            try {
+                result =
+                    (await response.json()) as ApiResponse;
+            } catch {
+                result = {
+                    success: false,
+                    message:
+                        "Sunucudan geçerli bir yanıt alınamadı.",
+                };
+            }
+
+            if (!response.ok || !result.success) {
+                setErrorMessage(
+                    result.message ??
+                        "Görüş gönderilemedi. Lütfen birkaç dakika sonra tekrar dene.",
                 );
+
+                resetTurnstile();
+
+                return;
             }
 
             resetForm();
 
             setSuccessMessage(
-                "Görüşün incelemeye gönderildi. Admin onayından sonra yayınlanacaktır.",
+                result.message ??
+                    "Görüşün incelemeye gönderildi. Admin onayından sonra yayınlanacaktır.",
             );
+
+            resetTurnstile();
         } catch (error) {
             setErrorMessage(
                 error instanceof Error
                     ? error.message
                     : "Beklenmeyen bir hata oluştu.",
             );
+
+            resetTurnstile();
         } finally {
             setIsSubmitting(false);
         }
@@ -215,8 +255,33 @@ export default function ReviewForm() {
     return (
         <form
             onSubmit={handleSubmit}
-            className="rounded-[2rem] border border-line bg-white p-6 sm:p-8"
+            className="relative rounded-[2rem] border border-line bg-white p-6 sm:p-8"
         >
+            {/*
+              * Bot tuzağı (honeypot): gerçek kullanıcıda görünmez,
+              * doldurulursa sunucu sahte başarı döner.
+              */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+            >
+                <label htmlFor="review-website">
+                    İnternet sitesi
+                </label>
+
+                <input
+                    id="review-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(event) =>
+                        setWebsite(event.target.value)
+                    }
+                />
+            </div>
+
             <div>
                 <p className="text-sm font-bold uppercase tracking-[0.22em] text-holly-ink">
                     Görüşünü paylaş
@@ -441,9 +506,20 @@ export default function ReviewForm() {
                 </div>
             )}
 
+            <div className="mt-6 rounded-2xl border border-line bg-shell p-4">
+                <TurnstileWidget
+                    action="review_form"
+                    resetKey={turnstileResetKey}
+                    theme="light"
+                    onTokenChange={(token) => {
+                        setTurnstileToken(token);
+                    }}
+                />
+            </div>
+
             <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !turnstileToken}
                 className="mt-7 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-[#27D66B] px-7 text-sm font-extrabold text-ink transition hover:bg-[#1fc461] disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {isSubmitting ? (

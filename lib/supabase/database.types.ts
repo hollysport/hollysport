@@ -111,8 +111,10 @@ export type Database = {
                     cover_image_path: string | null;
                     registration_open: boolean;
                     featured: boolean;
-                    // Mobil uygulamanın göçüyle gelir (hollysport-app 0106+): 'public' | 'private'. Canlıya geçişten önce sütun yoktur.
+                    // Mobil uygulamanın görünürlük alanı (hollysport-app 0106+ göçüyle gelir): 'public' | 'private'. Siteden yazılmaz; site listelemesi bu alana bağlı değildir.
                     visibility?: string | null;
+                    // Web sitesinin bağımsız görünürlük alanı (docs/sql/05-website-visibility-gecis.sql): 'public' | 'private'. Site yalnız 'public' olanları gösterir; SQL çalışmadan sütun yoktur.
+                    website_visibility?: string | null;
                     status: string;
                     published_at: string | null;
                     updated_by: string | null;
@@ -142,6 +144,10 @@ export type Database = {
                     cover_image_path?: string | null;
                     registration_open?: boolean;
                     featured?: boolean;
+                    // Mobil uygulamanın görünürlük alanı (hollysport-app 0106+ göçüyle gelir): 'public' | 'private'. Siteden yazılmaz; site listelemesi bu alana bağlı değildir.
+                    visibility?: string | null;
+                    // Web sitesinin bağımsız görünürlük alanı (docs/sql/05-website-visibility-gecis.sql): 'public' | 'private'. Site yalnız 'public' olanları gösterir; SQL çalışmadan sütun yoktur.
+                    website_visibility?: string | null;
                     status?: string;
                     published_at?: string | null;
                     updated_by?: string | null;
@@ -171,6 +177,10 @@ export type Database = {
                     cover_image_path?: string | null;
                     registration_open?: boolean;
                     featured?: boolean;
+                    // Mobil uygulamanın görünürlük alanı (hollysport-app 0106+ göçüyle gelir): 'public' | 'private'. Siteden yazılmaz; site listelemesi bu alana bağlı değildir.
+                    visibility?: string | null;
+                    // Web sitesinin bağımsız görünürlük alanı (docs/sql/05-website-visibility-gecis.sql): 'public' | 'private'. Site yalnız 'public' olanları gösterir; SQL çalışmadan sütun yoktur.
+                    website_visibility?: string | null;
                     status?: string;
                     published_at?: string | null;
                     updated_by?: string | null;
