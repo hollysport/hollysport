@@ -5,10 +5,17 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Images, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isMissingColumnError } from "@/lib/events/visibility";
 import { sports } from "@/data/sports";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_GALLERY_IMAGES = 12;
+
+/*
+ * website_visibility kolonunun varlığı tarayıcı oturumunda bir kez yoklanır;
+ * yeni/düzenle formları arasında tekrar sorgulanmaz (null = henüz bilinmiyor).
+ */
+let websiteVisibilitySupportCache: boolean | null = null;
 
 const allowedImageTypes: Record<string, string> = {
     "image/jpeg": "jpg",
@@ -50,6 +57,12 @@ export type EventFormInitialData = {
     featured: boolean;
     status: EventStatus;
     published_at: string | null;
+    /*
+     * Sitenin bağımsız görünürlük alanı. SQL 05 çalışmadan önce alan gelmez
+     * (undefined); o zaman form bu alanı hiç göndermez, düzenlemede mevcut
+     * değer aynen korunur.
+     */
+    website_visibility?: string | null;
 };
 
 type EventFormProps = {
@@ -134,6 +147,24 @@ export default function EventForm({
     const [errorMessage, setErrorMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    /*
+     * Sitenin bağımsız görünürlük alanı (website_visibility). Mobil uygulamanın
+     * `visibility` alanına bu formdan ASLA yazılmaz. Yeni etkinlik 'private'
+     * (sitede gizli) başlar; düzenlemede mevcut değer korunur.
+     */
+    const [websiteVisibility, setWebsiteVisibility] = useState<
+        "public" | "private"
+    >(() =>
+        initialEvent?.website_visibility === "public" ? "public" : "private",
+    );
+
+    const [websiteVisibilitySupported, setWebsiteVisibilitySupported] =
+        useState<boolean>(
+            () =>
+                initialEvent?.website_visibility !== undefined ||
+                websiteVisibilitySupportCache === true,
+        );
+
     const [isGalleryPickerOpen, setIsGalleryPickerOpen] = useState(false);
     const [galleryBranch, setGalleryBranch] = useState("all");
     const [galleryFileCount, setGalleryFileCount] = useState(0);
@@ -199,6 +230,50 @@ export default function EventForm({
             window.removeEventListener("keydown", handleKeyDown);
         };
     }, [isGalleryPickerOpen]);
+
+    /*
+     * Kolon yoklaması: website_visibility SQL 05 ile gelir. Kolon yoksa
+     * (42703/PGRST204) seçici gösterilmez ve alan hiçbir kayıtta gönderilmez;
+     * form hata vermez, kaydetme normal akışta devam eder. Sonuç modül
+     * önbelleğine yazılır; önbellek doluyken bu effect sorgu yapmaz.
+     */
+    useEffect(() => {
+        if (websiteVisibilitySupportCache !== null) {
+            return;
+        }
+
+        let cancelled = false;
+
+        const supabase = createClient();
+
+        supabase
+            .from("events")
+            .select("website_visibility")
+            .limit(1)
+            .then(({ error }) => {
+                if (
+                    error &&
+                    !isMissingColumnError(error, "website_visibility")
+                ) {
+                    console.error(
+                        "website_visibility yoklaması başarısız:",
+                        error.message,
+                    );
+                }
+
+                const supported = !error;
+
+                websiteVisibilitySupportCache = supported;
+
+                if (!cancelled) {
+                    setWebsiteVisibilitySupported(supported);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     function toggleGalleryLibraryImage(image: GalleryLibraryImage) {
         setSelectedGalleryImages((currentImages) => {
@@ -684,6 +759,20 @@ export default function EventForm({
                 sort_order: initialGalleryCount + index,
             }));
 
+            /*
+             * website_visibility yalnızca kolon mevcutken gönderilir. Kolon bu
+             * arada kaldırılırsa (42703/PGRST204) PostgREST isteği bütün olarak
+             * reddeder — hiçbir şey yazılmaz; alan çıkarılıp bir kez daha
+             * denenir. Mobil uygulamanın `visibility` alanı hiçbir yolda
+             * gönderilmez.
+             */
+            const payloadWithWebsiteVisibility = websiteVisibilitySupported
+                ? {
+                      ...eventPayload,
+                      website_visibility: websiteVisibility,
+                  }
+                : eventPayload;
+
             if (initialEvent) {
                 if (galleryRows.length > 0) {
                     const { error: galleryInsertError } = await supabase
@@ -699,10 +788,23 @@ export default function EventForm({
                     galleryRowsInserted = true;
                 }
 
-                const { error: updateError } = await supabase
+                let { error: updateError } = await supabase
                     .from("events")
-                    .update(eventPayload)
+                    .update(payloadWithWebsiteVisibility)
                     .eq("id", eventId);
+
+                if (
+                    updateError &&
+                    isMissingColumnError(updateError, "website_visibility")
+                ) {
+                    setWebsiteVisibilitySupported(false);
+                    websiteVisibilitySupportCache = false;
+
+                    ({ error: updateError } = await supabase
+                        .from("events")
+                        .update(eventPayload)
+                        .eq("id", eventId));
+                }
 
                 if (updateError) {
                     throw new Error(
@@ -710,13 +812,32 @@ export default function EventForm({
                     );
                 }
             } else {
-                const { error: insertEventError } = await supabase
+                let { error: insertEventError } = await supabase
                     .from("events")
                     .insert({
                         id: eventId,
-                        ...eventPayload,
+                        ...payloadWithWebsiteVisibility,
                         created_by: user.id,
                     });
+
+                if (
+                    insertEventError &&
+                    isMissingColumnError(
+                        insertEventError,
+                        "website_visibility",
+                    )
+                ) {
+                    setWebsiteVisibilitySupported(false);
+                    websiteVisibilitySupportCache = false;
+
+                    ({ error: insertEventError } = await supabase
+                        .from("events")
+                        .insert({
+                            id: eventId,
+                            ...eventPayload,
+                            created_by: user.id,
+                        }));
+                }
 
                 if (insertEventError) {
                     throw new Error(
@@ -1227,6 +1348,40 @@ export default function EventForm({
                         )}
                     </select>
                 </label>
+
+                {websiteVisibilitySupported && (
+                    <label className="mt-7 block">
+                        <span className="text-sm text-ink/70">
+                            Web sitesinde görünürlük
+                        </span>
+
+                        <select
+                            value={websiteVisibility}
+                            onChange={(event) =>
+                                setWebsiteVisibility(
+                                    event.target.value === "public"
+                                        ? "public"
+                                        : "private",
+                                )
+                            }
+                            className={inputClass}
+                        >
+                            <option value="public">
+                                Görünür — sitede listelenir
+                            </option>
+                            <option value="private">
+                                Gizli — sitede listelenmez
+                            </option>
+                        </select>
+
+                        <span className="mt-2 block text-xs leading-5 text-ink-soft">
+                            Yalnızca siteyi etkiler; mobil uygulamadaki
+                            görünürlüğü değiştirmez.
+                            {!isEditing &&
+                                " Yeni etkinlikler sitede gizli başlar."}
+                        </span>
+                    </label>
+                )}
             </section>
 
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-8 sm:flex-row sm:justify-end">

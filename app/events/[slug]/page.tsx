@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
-import { privateEventIds } from "@/lib/events/visibility";
+import { websiteHiddenEventIds } from "@/lib/events/visibility";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isActiveRegistrationStatus } from "@/lib/events/registration-status";
@@ -99,7 +99,7 @@ export default async function EventDetailPage({
         .maybeSingle();
 
     // Uygulamanın özel etkinliği sitede açılmaz (ortak veritabanı).
-    if (error || !event || (await privateEventIds(supabase)).has(event.id)) {
+    if (error || !event || (await websiteHiddenEventIds(supabase)).has(event.id)) {
         notFound();
     }
 

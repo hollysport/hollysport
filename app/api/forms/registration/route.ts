@@ -5,7 +5,7 @@ import {
     getClientIp,
 } from "@/lib/security/form-rate-limit";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
-import { privateEventIds } from "@/lib/events/visibility";
+import { websiteHiddenEventIds } from "@/lib/events/visibility";
 import { redactDbErrorText } from "@/lib/security/log-redact";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -330,8 +330,8 @@ export async function POST(request: Request) {
                 .eq("id", eventId)
                 .maybeSingle();
 
-        // Uygulamanın özel etkinliğine siteden başvurulmaz (ortak veritabanı; davet/onay uygulamada).
-        if (eventError || !event || (await privateEventIds(supabase)).has(event.id)) {
+        // Sitede gizli (website_visibility = 'private') etkinliğe siteden başvurulmaz.
+        if (eventError || !event || (await websiteHiddenEventIds(supabase)).has(event.id)) {
             return NextResponse.json(
                 {
                     success: false,

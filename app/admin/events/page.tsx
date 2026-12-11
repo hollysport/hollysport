@@ -23,8 +23,43 @@ type EventRecord = {
     participant_count?: number | null;
     is_published?: boolean | null;
     status?: string | null;
+    // Sitenin bağımsız görünürlük alanı; SQL 05 çalışmadan gelmez (undefined).
+    website_visibility?: string | null;
+    // Mobil uygulamanın görünürlük alanı; uygulama göçü olmadan gelmez.
+    visibility?: string | null;
     created_at?: string | null;
 };
+
+/*
+ * İki bağımsız görünürlük sistemi olduğu için rozetler ayrı gösterilir:
+ * "Site" yalnız website_visibility, "Uygulama" yalnız visibility alanını okur.
+ * Alan henüz mevcut değilse (kolon yoksa) rozet hiç çizilmez.
+ */
+function VisibilityBadge({
+    label,
+    value,
+}: {
+    label: string;
+    value?: string | null;
+}) {
+    if (value === undefined || value === null) {
+        return null;
+    }
+
+    const isPublic = value === "public";
+
+    return (
+        <span
+            className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
+                isPublic
+                    ? "bg-green-50 text-holly-ink"
+                    : "bg-gray-100 text-gray-600"
+            }`}
+        >
+            {label}: {isPublic ? "Görünür" : "Gizli"}
+        </span>
+    );
+}
 
 function getEventTitle(event: EventRecord) {
     return event.title || event.name || "İsimsiz etkinlik";
@@ -154,17 +189,33 @@ export default async function EventsAdminPage() {
                                     >
                                         <div className="flex items-start justify-between gap-5">
                                             <div className="min-w-0">
-                                                <span
-                                                    className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
-                                                        published
-                                                            ? "bg-green-50 text-holly-ink"
-                                                            : "bg-orange-50 text-orange-700"
-                                                    }`}
-                                                >
-                                                    {published
-                                                        ? "Yayında"
-                                                        : "Taslak"}
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span
+                                                        className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${
+                                                            published
+                                                                ? "bg-green-50 text-holly-ink"
+                                                                : "bg-orange-50 text-orange-700"
+                                                        }`}
+                                                    >
+                                                        {published
+                                                            ? "Yayında"
+                                                            : "Taslak"}
+                                                    </span>
+
+                                                    <VisibilityBadge
+                                                        label="Site"
+                                                        value={
+                                                            event.website_visibility
+                                                        }
+                                                    />
+
+                                                    <VisibilityBadge
+                                                        label="Uygulama"
+                                                        value={
+                                                            event.visibility
+                                                        }
+                                                    />
+                                                </div>
 
                                                 <h2 className="mt-4 break-words text-2xl font-bold">
                                                     {getEventTitle(event)}

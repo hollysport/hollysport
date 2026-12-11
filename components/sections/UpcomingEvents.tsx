@@ -1,4 +1,4 @@
-import { privateEventIds } from "@/lib/events/visibility";
+import { websiteHiddenEventIds } from "@/lib/events/visibility";
 import { createClient } from "@/lib/supabase/server";
 import UpcomingEventsClient from "@/components/sections/UpcomingEventsClient";
 
@@ -44,8 +44,8 @@ export default async function UpcomingEvents() {
         .order("starts_at", { ascending: true })
         .limit(12);
 
-    // Uygulamanın özel etkinlikleri ana sayfada çıkmaz (ortak veritabanı); gizlenenler düşülünce ilk 3.
-    const hidden = await privateEventIds(supabase);
+    // Sitede gizli (website_visibility = 'private') etkinlikler ana sayfada çıkmaz; gizlenenler düşülünce ilk 3.
+    const hidden = await websiteHiddenEventIds(supabase);
 
     const events = ((data ?? []) as UpcomingEvent[])
         .filter((event) => !hidden.has(event.id))
