@@ -149,13 +149,14 @@ export default function EventForm({
 
     /*
      * Sitenin bağımsız görünürlük alanı (website_visibility). Mobil uygulamanın
-     * `visibility` alanına bu formdan ASLA yazılmaz. Yeni etkinlik 'private'
-     * (sitede gizli) başlar; düzenlemede mevcut değer korunur.
+     * `visibility` alanına bu formdan ASLA yazılmaz. Yeni etkinlik 'public'
+     * (sitede görünür) başlar; düzenlemede mevcut değer korunur. Admin
+     * isterse "Gizli" seçerek siteden gizleyebilir.
      */
     const [websiteVisibility, setWebsiteVisibility] = useState<
         "public" | "private"
     >(() =>
-        initialEvent?.website_visibility === "public" ? "public" : "private",
+        initialEvent?.website_visibility === "private" ? "private" : "public",
     );
 
     const [websiteVisibilitySupported, setWebsiteVisibilitySupported] =
@@ -1378,7 +1379,7 @@ export default function EventForm({
                             Yalnızca siteyi etkiler; mobil uygulamadaki
                             görünürlüğü değiştirmez.
                             {!isEditing &&
-                                " Yeni etkinlikler sitede gizli başlar."}
+                                " Yeni etkinlikler sitede görünür başlar."}
                         </span>
                     </label>
                 )}

@@ -1,0 +1,114 @@
+-- ============================================================================
+-- 06 — website_visibility: varsayılan 'public' + backfill düzeltmesi
+--
+-- AMAÇ (2026-12-11 karar güncellemesi)
+--   SQL 05'teki iki varsayım tersine çevriliyor:
+--
+--   ESKİ (SQL 05):
+--     - Backfill: visibility='private' → website_visibility='private'
+--       (uygulamanın özel etkinlikleri sitede de gizliydi)
+--     - Default: 'private'
+--
+--   YENİ (SQL 06):
+--     - Uygulamanın visibility='private' etkinlikleri SİTEDE GÖRÜNÜR
+--       (visibility yalnız uygulamayı ilgilendirir)
+--     - Default: 'public' — uygulamadan gelen yeni etkinlikler sitede görünür
+--
+--   KURAL (değişmedi):
+--     - Site yalnızca website_visibility='private' olanları gizler.
+--     - Admin panelinden özel olarak "Gizli" yapılan etkinlikler gizli kalır.
+--     - Mobil uygulamanın visibility alanına dokunulmaz.
+--
+-- ÖNEMLİ / ÇALIŞTIRMADAN ÖNCE KONTROL
+--   Admin görünürlük seçicisi henüz production'a çıkmadığı için mevcut
+--   'private' değerlerinin TAMAMI SQL 05 backfill'inden gelir (uygulamadan
+--   gelen visibility='private'). Bu migration bunları 'public' yapar.
+--   Eğer bu tarihe kadar admin panelinden bir etkinlik ÖZELLİKLE gizlendiyse
+--   aşağıdaki kontrol sorgusuyla listele ve o slug'ları koru (bkz. Adım 2).
+--
+--   Kontrol (salt okunur):
+--     SELECT slug, visibility, website_visibility, updated_at
+--     FROM public.events
+--     WHERE website_visibility = 'private'
+--     ORDER BY updated_at DESC;
+--
+-- UYGULAMA SIRASI
+--   1) Bu SQL Dashboard'da çalıştırılır.
+--   2) Ardından site kodu (form default 'public' + fallback güncellemesi)
+--      deploy edilir. Kod deploy edilmeden de çalıştırılabilir: mevcut site
+--      kodu yalnız website_visibility='private' satırlarını gizler; SQL
+--      sonrası bu küme boşalır/küçülür, kırılma olmaz.
+--
+-- NOTLAR
+--   - Bu dosya İDEMPOTENTTİR: yeniden çalıştırılması güvenlidir.
+--   - Mobil uygulamanın visibility alanına hiçbir deyim yazmaz (yalnız okur).
+--   - RLS/Storage politikası GEREKMEZ; yazma yolları değişmez.
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- Adım 1 (kontrol — salt okunur): Etkilenecek satırları gör.
+--   Beklenen: yalnız visibility='private' olan uygulama etkinlikleri.
+-- ----------------------------------------------------------------------------
+-- SELECT slug, visibility, website_visibility
+-- FROM public.events
+-- WHERE website_visibility = 'private';
+
+-- ----------------------------------------------------------------------------
+-- Adım 2: Backfill düzeltmesi — uygulama-private etkinlikler sitede görünür.
+--   Koşul bilerek çift taraflı: website_visibility değeri zaten 'public'
+--   olanlara dokunulmaz. Admin panelinden ÖZELLİKLE gizlenmiş bir etkinlik
+--   varsa bu satır onu da görünür yapar; böyle bir kayıt varsa bu UPDATE'i
+--   çalıştırmadan önce o kaydı elle düzeltin (bkz. ROLLBACK) veya UPDATE'e
+--   AND slug NOT IN ('...') ekleyin.
+-- ----------------------------------------------------------------------------
+UPDATE public.events
+SET website_visibility = 'public'
+WHERE website_visibility = 'private'
+  AND visibility = 'private';
+
+-- ----------------------------------------------------------------------------
+-- Adım 3: Varsayılan 'public'.
+--   Artık alan gönderilmeden oluşturulan HER yeni etkinlik (uygulamadan veya
+--   siteden) sitede görünür başlar. Site admin formu seçiciyi açıkça gönderir;
+--   admin "Gizli" seçerse kayıt sitede gizli kalır.
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.events
+    ALTER COLUMN website_visibility SET DEFAULT 'public';
+
+-- ----------------------------------------------------------------------------
+-- DOĞRULAMA (salt okunur)
+-- ----------------------------------------------------------------------------
+-- Default ve kolon tanımı:
+--   SELECT column_name, column_default
+--   FROM information_schema.columns
+--   WHERE table_schema = 'public' AND table_name = 'events'
+--     AND column_name = 'website_visibility';
+--   Beklenen: 'public'::text (veya 'public')
+--
+-- Dağılım (beklenen: public sayısı, private'ın 0'a düşmesi — admin gizlemesi
+-- yoksa):
+--   SELECT website_visibility, count(*) FROM public.events GROUP BY 1;
+--
+-- Uygulama/site çapraz durumu (visibility sütunu canlıdaysa):
+--   SELECT slug, visibility AS uygulama, website_visibility AS site
+--   FROM public.events
+--   ORDER BY starts_at;
+--
+-- Trigger durumu teyidi (SQL 05'teki geçici disable geri alınmış olmalı):
+--   SELECT tgname, tgenabled FROM pg_trigger
+--   WHERE tgrelid = 'public.events'::regclass
+--     AND tgname = 'events_set_updated_at' AND NOT tgisinternal;
+--   Beklenen: tgenabled = 'O'
+
+-- ----------------------------------------------------------------------------
+-- ROLLBACK (gerekirse)
+-- ----------------------------------------------------------------------------
+-- UPDATE public.events
+-- SET website_visibility = 'private'
+-- WHERE visibility = 'private';
+--
+-- ALTER TABLE public.events
+--     ALTER COLUMN website_visibility SET DEFAULT 'private';
+--
+-- Not: ROLLBACK, admin panelinden sonradan yapılan 'public' kararlarını
+-- etkilemez (yalnız visibility='private' satırlarını tekrar gizler).

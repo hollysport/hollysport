@@ -33,23 +33,23 @@ export function isMissingColumnError(
 }
 
 /*
- * İki bağımsız görünürlük alanı vardır (docs/sql/05-website-visibility-gecis.sql):
+ * İki bağımsız görünürlük alanı vardır (docs/sql/05-website-visibility-gecis.sql,
+ * docs/sql/06-website-visibility-default-public.sql):
  *
- *   - `visibility`         : Mobil uygulamanın alanı ('public' | 'private'). Sitenin
- *                            listeleme kararı artık bu alana bağlı DEĞİLDİR; alan
- *                            yalnızca uygulamanın kendi davranışı içindir.
+ *   - `visibility`         : Mobil uygulamanın alanı ('public' | 'private'). Site
+ *                            BU ALANA HİÇBİR KOŞULDA BAKMAZ; alan yalnızca
+ *                            uygulamanın kendi davranışı içindir.
  *   - `website_visibility` : Web sitesinin bağımsız alanı. Sitenin gösterdiği
  *                            tek durum `website_visibility = 'public'`'tür.
  *
  * Dönen küme: siteden gizlenecek etkinlik kimlikleri.
  *
  * Geçiş sırası:
- *   1) SQL çalışır (kolon + backfill + default 'private').
+ *   1) SQL 05 + SQL 06 çalışır (kolon + backfill + default 'public').
  *   2) Site kodu deploy edilir.
- * Ters sırada da kırılmaz: `website_visibility` kolonu yoksa (42703) sorgu
- * uygulamanın `visibility = 'private'` alanına döner — geçiş öncesi site
- * davranışının aynısı. O kolon da yoksa hiçbir şey gizlenmez, site eskisi
- * gibi çalışır.
+ * Ters sırada da kırılmaz: `website_visibility` kolonu yoksa (42703/PGRST204)
+ * hiçbir şey gizlenmez — site, uygulamanın `visibility` alanına bakmadan
+ * eskisi gibi tüm etkinlikleri gösterir.
  */
 export async function websiteHiddenEventIds(
     supabase: SupabaseClient<Database>,
@@ -68,25 +68,10 @@ export async function websiteHiddenEventIds(
             message: error.message,
             code: error.code,
         });
-        return new Set();
     }
 
-    // `website_visibility` kolonu yok (42703/PGRST204; SQL 05 henüz
-    // çalışmadı): eski davranış.
-    const { data: legacyData, error: legacyError } = await supabase
-        .from("events")
-        .select("id")
-        .eq("visibility", "private");
-
-    if (legacyError) {
-        if (!isMissingColumnError(legacyError, "visibility")) {
-            console.error("websiteHiddenEventIds: eski alan okunamadı:", {
-                message: legacyError.message,
-                code: legacyError.code,
-            });
-        }
-        return new Set();
-    }
-
-    return new Set((legacyData ?? []).map((row) => row.id));
+    // `website_visibility` kolonu yok (42703/PGRST204): site görünürlük
+    // kararı `visibility`'den OKUNMAZ — hiçbir şey gizlenmez, site tüm
+    // etkinlikleri gösterir.
+    return new Set();
 }
