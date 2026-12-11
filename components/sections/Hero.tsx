@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Heart } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
 const containerVariants = {
@@ -127,22 +127,17 @@ export default function Hero() {
                         }}
                         className="sm:inline-flex"
                     >
-                        <a
-                            href="https://chat.whatsapp.com/LEHiMPxVmsC7lGB0zvjoJK"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tap-scale inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-7 py-3 text-sm font-bold text-ink transition duration-300 hover:-translate-y-0.5 hover:bg-[#3be47a] sm:w-auto"
+                        <Link
+                            href="/destek-ol"
+                            className="tap-scale inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#27D66B] px-7 py-3 text-sm font-bold text-ink transition duration-300 hover:-translate-y-0.5 hover:bg-[#1fc461] sm:w-auto"
                         >
-                            <svg
+                            <Heart
                                 aria-hidden="true"
-                                viewBox="0 0 32 32"
-                                className="h-5 w-5 fill-current"
-                            >
-                                <path d="M16.04 3C8.86 3 3.02 8.8 3.02 15.94c0 2.28.6 4.51 1.74 6.47L3 29l6.77-1.75a13.07 13.07 0 0 0 6.26 1.59h.01c7.17 0 13.01-5.81 13.01-12.95C29.05 8.8 23.21 3 16.04 3Zm0 23.66h-.01a10.86 10.86 0 0 1-5.53-1.51l-.4-.24-4.02 1.04 1.07-3.9-.26-.4a10.72 10.72 0 0 1-1.67-5.71c0-5.94 4.85-10.77 10.82-10.77 5.96 0 10.81 4.83 10.81 10.77 0 5.95-4.85 10.72-10.81 10.72Zm5.93-8.07c-.32-.16-1.92-.94-2.22-1.05-.3-.11-.52-.16-.74.16-.21.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.33-.16-1.38-.5-2.62-1.61a9.87 9.87 0 0 1-1.82-2.25c-.19-.32-.02-.5.14-.66.15-.14.33-.37.49-.56.16-.18.22-.32.33-.53.11-.21.05-.4-.03-.56-.08-.16-.73-1.75-1.01-2.39-.26-.63-.53-.54-.74-.55h-.63c-.22 0-.57.08-.87.4-.3.32-1.14 1.11-1.14 2.71 0 1.59 1.17 3.13 1.33 3.35.16.21 2.3 3.5 5.57 4.91.78.33 1.39.53 1.86.68.78.25 1.49.21 2.05.13.63-.09 1.92-.78 2.19-1.54.27-.75.27-1.39.19-1.53-.08-.13-.3-.21-.62-.37Z" />
-                            </svg>
+                                className="h-4.5 w-4.5 fill-current"
+                            />
 
-                            Topluluğa Katıl
-                        </a>
+                            Destek Ol
+                        </Link>
                     </motion.div>
 
                     <motion.div
@@ -152,10 +147,10 @@ export default function Hero() {
                         className="sm:inline-flex"
                     >
                         <Link
-                            href="/events"
+                            href="/join"
                             className="holly-arrow-button group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-white bg-transparent px-7 py-3 text-sm font-bold text-white transition hover:border-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:w-auto"
                         >
-                            Etkinlikleri Keşfet
+                            Topluluğa Katıl
 
                             <ArrowRight
                                 aria-hidden="true"
